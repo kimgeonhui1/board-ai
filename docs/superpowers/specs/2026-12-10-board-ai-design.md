@@ -212,6 +212,8 @@ Claude 생성 (사용자는 읽고 이해):
 
 계획 문서에는 사용자 작성 단계를 별도 단계로 두고, 그 단계에서 Claude는 코드를 쓰지 않는다.
 
+**2026-12-10 변경 (사용자 결정):** 직접 작성 범위를 AI 영역 Python 코드 전체(`llm.py`, `rag.py`, `tools.py`, `mcp_server.py`, `agent.py`, MCP 클라이언트 테스트)로 넓힌다. Claude는 Flask CRUD, 화면, seed 데이터, AI 라우트 연결, 테스트 코드, README 초안을 맡는다.
+
 ## 7. 테스트
 
 - pytest: chunk 경계와 overlap, cosine top-k 순서, 근거 부족 판정, tool 입력 검증과 오류 형식, Agent 반복 방지와 최대 반복(LLM을 가짜 객체로 대체).
