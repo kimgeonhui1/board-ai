@@ -48,7 +48,7 @@ def to_object_id(id):
     return None
 
 
-# MongoDB 문서를 API 응답용 dictonary로 바꿈(ObjectId는 JSON으로 바로 보낼 수 없기에 문자열 id로 변환해야 함)
+# MongoDB 문서를 API 응답용 dictionary로 바꿈(ObjectId는 JSON으로 바로 보낼 수 없기에 문자열 id로 변환해야 함)
 # with_body = False면 목록용으로 본문과 댓글을 빼고 댓글 수만 넣음
 # with_body = True면 상세용으로 _id가 사라지고 "id": "6758..."(문자열)가 생김. 나머진 그대로
 def serialize_post(doc, with_body = True):
