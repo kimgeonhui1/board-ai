@@ -1,6 +1,6 @@
 fastapi
 uvicorn
-httpx
+httpx2
 pymongo
 python-dotenv
 pytest

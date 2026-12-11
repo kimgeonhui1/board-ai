@@ -103,3 +103,16 @@ def normalize_tags(raw):
             continue
     
     return result_list
+
+SECTIONS = {
+    "cs": "CS 기초",
+    "algo": "알고리즘/자료구조",
+    "malloc": "Malloc Lab",
+    "network": "네트워크",
+    "os": "OS",
+    "pintos": "PintOS",
+    "ai": "AI",
+    "db": "DB",
+    "common": "프로젝트 공통",
+    "request": "다뤄주세요" 
+}

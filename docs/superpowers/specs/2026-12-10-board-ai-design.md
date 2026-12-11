@@ -18,13 +18,18 @@
 목표:
 - 게시판 4개 화면: 목록, 상세(AI 요약 버튼), 작성(AI로 점검 버튼), AI 도우미
 - 필수 API 6개 + 요약 API 1개
-- seed 게시글 30개 이상
+- seed 게시글 30개 이상: 정글 공부 키워드 정리 글 75개 + "다뤄주세요" 요청 글 10개
+- 키워드 섹션 9개 + 요청 섹션 1개로 글을 나누고, 목록 화면에서 섹션을 고른다
+- "다뤄주세요" 섹션: 사용자가 아직 정리 글이 없는 개념을 요청하고 댓글로 의견을 단다 (일반 글쓰기와 같은 기능, 섹션만 다름)
+- 공부 경로 추천: 사용자 입력에서 모르는 개념을 찾고, 선행 관계를 따라 읽을 키워드 글을 순서대로 추천한다
 - RAG: 문서화, chunk, embedding, top-k, 출처 포함 답변, 근거 부족 응답
 - MCP tool 6개 (입력 검증, 오류 응답, 호출 로그 포함)
-- Agent: 요청 유형 4가지 분류, tool 호출 루프, 반복 제한, 실패 반영, 사용 tool 표시, 실행 로그
+- Agent: 요청 유형 4가지 + 공부 경로(study_path) 분류, tool 호출 루프, 반복 제한, 실패 반영, 사용 tool 표시, 실행 로그
 
 비목표:
 - 회원가입/로그인, 게시글 수정/삭제, 페이지네이션, 배포
+- SPA 라우팅 (페이지별 HTML + 링크로 충분, 필수 기능이 끝나고 시간이 남으면 검토)
+- 사용자가 글을 쓸 때 선행 관계(prereqs) 입력 (선행 관계는 seed 키워드 글에만 있다)
 - Agent 요청 유형 중 "운영자 보조", "주간 리포트"
 - 웹 UI에서 실제 MCP 프로토콜 경유 (방식 1 선택, 아래 4장)
 - 스트리밍 응답
@@ -64,6 +69,21 @@
 
 사용자가 A를 선택.
 
+### 공부 경로 추천 (2026-12-11 추가, 사용자 결정)
+
+게시판 방향을 "정글 공부 키워드 게시판"으로 잡는다. 정글이 제공한 공부 키워드 목록을 섹션 9개로 나누고, 키워드마다 정리 글을 seed로 둔다. 사용자가 AI 도우미에 "문맥 교환이 왜 비싼지 모르겠어"처럼 입력하면 Agent가 모르는 개념을 찾고, 그 개념부터 먼저 알아야 할 키워드 글을 순서대로 추천한다.
+
+| 안 | 내용 |
+|---|---|
+| **A. 선행 관계는 데이터, 순서는 코드 (선택)** | 키워드 글마다 `prereqs`(직접 선행 키워드 0~2개)를 seed에 넣고, 위상 정렬로 읽을 순서를 만든다. LLM은 "모르는 키워드"만 고른다 |
+| B. LLM이 순서까지 결정 | 구현은 짧지만 매번 결과가 달라지고, 순서의 근거를 설명할 수 없다 |
+
+A를 선택. 이유: 같은 입력이면 같은 순서가 나오고, "왜 이 순서인가"를 데이터로 설명할 수 있다. 위상 정렬은 사용자가 알고리즘 주차에서 배운 내용이라 직접 구현 범위로 둔다.
+
+섹션(고정 10개, id → 화면 이름): 키워드 섹션 `cs` CS 기초, `algo` 알고리즘/자료구조, `malloc` Malloc Lab, `network` 네트워크, `os` OS, `pintos` PintOS, `ai` AI, `db` DB, `common` 프로젝트 공통, 요청 섹션 `request` 다뤄주세요.
+
+**2026-12-11 변경 (사용자 결정):** 질문/회고 글 32개를 빼고 "다뤄주세요" 요청 섹션을 더한다. 요청 글은 일반 글이며 별도 기능은 없다. 댓글 요약과 의견이 갈리는 흐름 같은 시연 데이터는 요청 글과 일부 키워드 글의 댓글이 맡는다.
+
 ### 벡터 저장소
 
 numpy cosine 직접 구현(사용자 결정). 과제 명세의 "단순 벡터 검색" 선택지에 해당. chunk 100개 안팎 규모라 충분하고, 내부 동작을 코드로 보여줄 수 있다. 한계(전수 비교, 규모 확장 불가)는 README 한계점에 적는다.
@@ -81,6 +101,7 @@ board-ai/
   tools.py            # tool 6개 + 입력 검증 + 오류 형식 + 호출 로그
   mcp_server.py       # FastMCP로 tools.py 노출
   agent.py            # 요청 분류 + tool 루프 + 실행 로그
+  study.py            # 선행 관계를 따라 공부 순서 만들기 (위상 정렬)
   seed.py             # seed/posts.json 적재 + 전체 인덱싱
   seed/posts.json
   static/             # index.html, post.html, write.html, assistant.html, css, js
@@ -97,10 +118,12 @@ board-ai/
 
 `posts`: 과제 명세 JSON 그대로. `_id`는 ObjectId, API 응답에서는 문자열 `id`로 변환.
 ```json
-{ "title": "...", "body": "...", "author": "student01",
+{ "title": "...", "body": "...", "author": "student01", "section": "os",
   "tags": ["RAG"], "comments": [{"author": "...", "body": "...", "created_at": "..."}],
   "created_at": "2026-08-05T09:30:00" }
 ```
+
+과제 명세 필드에 `section`(필수, 10개 id 중 하나)을 더한다. 키워드 정리 글에는 `keyword`(고유한 짧은 이름, 예: `"Context Switching"`)와 `prereqs`(직접 선행 키워드 이름 목록)가 더 있다. 일반 글에는 두 필드가 없다.
 
 `chunks`: `{post_id, post_title, chunk_index, text, embedding: [float]}`
 
@@ -114,9 +137,10 @@ board-ai/
 
 | Method | Path | 역할 |
 |---|---|---|
-| GET | /api/posts | 목록 (최신순, body/comments 제외) |
+| GET | /api/sections | 섹션 목록 `[{id, name, count}]` |
+| GET | /api/posts | 목록 (최신순, body/comments 제외). `?section=os`로 섹션 필터, 없는 섹션이면 400 |
 | GET | /api/posts/<id> | 상세 |
-| POST | /api/posts | 작성 `{title, body, author, tags}` |
+| POST | /api/posts | 작성 `{title, body, author, tags, section}` (section 없거나 목록 밖이면 400) |
 | POST | /api/posts/<id>/comments | 댓글 `{author, body}` |
 | POST | /api/posts/<id>/summarize | 상세 화면 AI 요약 (summarize_thread 호출) |
 | POST | /api/rag/ask | `{question}` → `{answer, sources: [{id, title, score}], enough_evidence}` |
@@ -146,6 +170,7 @@ board-ai/
 | suggest_tags | title, body | 기존 태그 목록을 참고해 LLM이 태그 3~5개 추천 |
 | detect_duplicate | title, body | 벡터 검색으로 유사 게시글 상위 3개와 점수, 가능성(높음/중간/낮음, 점수 구간 기준) 반환 |
 | rag_search | question, k? | RAG 4번 단계 결과(게시글 단위)만 반환 (답변 생성 없음) |
+| study_path | keywords (1~5개) | 선행 관계를 따라 읽을 키워드 글을 순서대로 반환 `[{id, title, keyword, section}]`. 없는 키워드는 `NOT_FOUND` |
 
 공통 규칙:
 - 입력 검증: 필수값, 타입, 길이 상한(title 200자, body 5000자), post_id ObjectId 형식, 날짜 ISO 형식, limit 범위.
@@ -157,7 +182,7 @@ board-ai/
 ### 5.6 Agent
 
 흐름:
-1. **분류**: LLM에 JSON 출력으로 요청 유형을 받는다. `qa | duplicate_check | writing_help | thread_summary | unknown`. `draft`가 함께 오면("AI로 점검" 버튼) 분류를 건너뛰고 `duplicate_check`로 고정하고, 로그에 `forced`로 남긴다.
+1. **분류**: LLM에 JSON 출력으로 요청 유형을 받는다. `qa | duplicate_check | writing_help | thread_summary | study_path | unknown`. `draft`가 함께 오면("AI로 점검" 버튼) 분류를 건너뛰고 `duplicate_check`로 고정하고, 로그에 `forced`로 남긴다.
 2. **루프**: 유형별 시스템 프롬프트와 tool 6개를 주고 OpenAI function calling 루프 실행.
    - 최대 반복 `MAX_STEPS = 6`.
    - 같은 tool을 같은 인자로 다시 부르면 실행하지 않고 "이미 같은 호출을 했다"는 오류 결과를 모델에 돌려준다. 같은 tool 호출이 총 3회를 넘으면 그 tool을 막는다.
@@ -172,26 +197,31 @@ board-ai/
   "suggestion": { "duplicate_level": "high|medium|low", "action": "new_post|comment_existing",
                   "title": "...", "tags": ["..."] } }
 ```
-   `suggestion`은 `duplicate_check`, `writing_help`에서만 채운다. 실패가 있으면 답변 본문에도 실패 이유를 적도록 시스템 프롬프트로 지시.
+   `suggestion`은 `duplicate_check`, `writing_help`에서만 채운다. `study_path` 유형은 응답에 `study_path: [{id, title, keyword, section}]`(읽을 순서)를 더한다. 이 유형의 시스템 프롬프트에는 키워드 이름 목록을 넣고, 모델이 `rag_search`로 관련 글을 확인한 뒤 모르는 키워드를 골라 `study_path` tool을 부르게 한다. 실패가 있으면 답변 본문에도 실패 이유를 적도록 시스템 프롬프트로 지시.
 4. **로그**: 실행 전체를 `agent_logs`에 저장.
 
 `unknown`이면 tool 없이 처리 가능한 요청 예시를 안내.
 
 ### 5.7 화면 (static, 페이지별 HTML + JS, fetch 사용)
 
-- `index.html` 목록: 제목, 작성자, 태그, 작성일. 글쓰기, AI 도우미 링크.
+- `index.html` 목록: 상단에 섹션 선택(전체 + 10개, 글 수 표시, "다뤄주세요"는 키워드 섹션과 구분해 배치). 제목, 섹션, 작성자, 태그, 작성일. 키워드 글은 표시를 구분. 글쓰기, AI 도우미 링크.
 - `post.html?id=` 상세: 본문, 태그, 댓글 목록, 댓글 작성 폼, "AI 요약" 버튼과 요약 영역.
-- `write.html` 작성: 제목, 본문, 태그(쉼표 구분), 작성자 입력. "AI로 점검" 버튼 → `/api/agent/run`에 `draft` 전달 → 중복 가능성, 관련 게시글 링크, 새 글/기존 글 댓글 제안, 추천 제목, 추천 태그, 사용 tool 표시. 추천 제목/태그는 "적용" 버튼으로 입력칸에 반영. 저장 버튼.
-- `assistant.html` AI 도우미: 질문 입력, 답변, 참고 게시글 목록, 사용 tool 목록. 기본은 `/api/agent/run` 호출.
+- `write.html` 작성: 섹션 선택(필수), 제목, 본문, 태그(쉼표 구분), 작성자 입력. "AI로 점검" 버튼 → `/api/agent/run`에 `draft` 전달 → 중복 가능성, 관련 게시글 링크, 새 글/기존 글 댓글 제안, 추천 제목, 추천 태그, 사용 tool 표시. 추천 제목/태그는 "적용" 버튼으로 입력칸에 반영. 저장 버튼.
+- `assistant.html` AI 도우미: "무엇이든 물어보세요" 입력, 답변, 참고 게시글 목록, 사용 tool 목록. 기본은 `/api/agent/run` 호출. 공부 경로가 오면 "1. [OS] Context Switching"처럼 번호 매긴 목록으로 보여 주고, 각 항목은 상세 화면 링크.
 - 사용자 입력과 LLM 출력은 모두 `textContent`로 렌더링(XSS 방지).
 - 로딩 중 버튼 비활성화와 진행 표시, 실패 시 오류 메시지 표시.
 
 ### 5.8 seed 데이터
 
-32개, `seed/posts.json`. 주제: 정글 학습 Q&A, 알고리즘, 운영체제/네트워크, 프로젝트 회고, LLM/RAG. 시연용으로 일부러 포함:
-- 프로세스/스레드, 문맥 교환 관련 글 2~3개 (통합 시나리오의 중복 판단용)
-- 댓글이 4개 이상인 글 여러 개 (댓글 요약용)
-- 관련 글이 없는 주제의 질문을 테스트 질문에 넣어 근거 부족 응답 확인
+`seed/posts.json`. 두 종류:
+- 키워드 정리 글 75개: 정글 공부 키워드 목록에서 섹션별로 골라 개념을 정리한 글. `keyword`, `prereqs` 포함. 작성자 `jungle_keywords`.
+- "다뤄주세요" 요청 글 10개: 키워드 글이 아직 없는 개념(위상 정렬, SSD/HDD, Deep Copy, PintOS 파일 시스템 등)을 요청하는 글과 댓글.
+- 시연용으로 일부러 포함:
+  - 프로세스와 스레드, Context Switching 키워드 글 (통합 시나리오의 중복 판단용, Context Switching 글은 댓글 4개)
+  - 댓글이 4개 이상인 글 4개 이상, 그중 1개는 의견이 갈리는 흐름 (댓글 요약용)
+  - 쿠버네티스/오토스케일링 글 0개 (테스트 질문 5의 근거 부족용)
+
+선행 관계 규칙: 직접 선행만 적는다("이걸 모르면 이 글을 못 읽는다" 수준), 글 하나당 0~2개, 대부분 같은 섹션 안. 모든 `prereqs` 이름은 실제 키워드 글을 가리키고, 사이클이 없어야 한다(seed 검증 스크립트로 확인).
 
 `python seed.py`가 컬렉션을 비우고 적재한 뒤 전체 인덱싱.
 
@@ -205,6 +235,7 @@ board-ai/
 - `rag.py`: 게시글 → 문서 텍스트 변환, chunk 분할, cosine top-k, 근거 판정
 - `tools.py`: 입력 검증 함수, 실패 형식으로 감싸는 공통 래퍼(검증 → 실행 → 로그)
 - `agent.py`: tool 호출 루프, 반복 방지, 최대 반복, 실패 수집
+- `study.py`: 선행 관계를 따라 공부 순서 만들기 (위상 정렬)
 
 Claude 생성 (사용자는 읽고 이해):
 - tool 6개의 본문(DB 조회, LLM 호출 부분), Agent의 분류 프롬프트와 최종 응답 조립
@@ -224,6 +255,7 @@ Claude 생성 (사용자는 읽고 이해):
   3. "TCP 3-way handshake 질문 글을 쓰려는데 제목과 태그를 추천해줘" (writing_help)
   4. "<댓글 많은 글 ID> 게시글 댓글 흐름을 정리해줘" (thread_summary)
   5. "쿠버네티스 오토스케일링 설정 방법 알려줘" (qa, 관련 글 없음 → 근거 부족)
+  6. (추가) "문맥 교환이 왜 비싼지 이해가 안 돼" (study_path, 프로세스와 스레드 등 선행 글이 Context Switching보다 먼저 나옴)
 - `scripts/run_test_questions.py`: 테스트 질문 5개를 Agent/RAG로 실행하고 결과를 `docs/test-results.md`로 저장해 README에 옮긴다.
 - 통합 시나리오는 `webapp-testing`(Playwright)으로 실행하고 스크린샷을 README에 넣는다.
 

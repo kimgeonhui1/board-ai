@@ -1,0 +1,1559 @@
+[
+  {
+    "title": "메모리 구조: 코드, 데이터, 힙, 스택",
+    "body": "프로세스의 메모리는 보통 네 영역으로 나뉜다. 코드 영역에는 실행할 기계어가, 데이터 영역에는 전역 변수와 static 변수가 들어간다. 힙은 malloc이나 new로 실행 중에 직접 요청하는 영역이고 낮은 주소에서 높은 주소로 자란다. 스택은 함수 호출마다 지역 변수, 매개변수, 복귀 주소를 담은 스택 프레임이 쌓이는 영역이고 높은 주소에서 낮은 주소로 자란다. 스택은 함수가 끝나면 자동으로 정리되지만, 힙은 프로그래머가 free로 돌려주거나 GC가 회수해야 한다. 재귀가 너무 깊으면 스택이 넘치는 stack overflow가 난다.",
+    "author": "jungle_keywords",
+    "section": "cs",
+    "keyword": "메모리 구조",
+    "prereqs": [],
+    "tags": [
+      "메모리",
+      "스택",
+      "힙"
+    ],
+    "comments": [],
+    "created_at": "2026-11-20T08:00:00"
+  },
+  {
+    "title": "C의 포인터와 배열",
+    "body": "포인터는 메모리 주소를 값으로 가지는 변수다. int *p = &x;이면 p에는 x의 주소가 들어가고 *p로 x의 값에 접근한다. 배열 이름은 대부분의 식에서 첫 원소의 주소로 바뀌기 때문에 arr[i]는 *(arr + i)와 같다. 포인터에 1을 더하면 1바이트가 아니라 가리키는 타입의 크기만큼 주소가 이동한다. 다만 배열은 포인터 변수가 아니어서 sizeof(arr)는 배열 전체 크기를 주고, arr 자체에 다른 주소를 대입할 수 없다.",
+    "author": "jungle_keywords",
+    "section": "cs",
+    "keyword": "포인터와 배열",
+    "prereqs": [
+      "메모리 구조"
+    ],
+    "tags": [
+      "C",
+      "포인터",
+      "배열"
+    ],
+    "comments": [],
+    "created_at": "2026-11-20T14:19:00"
+  },
+  {
+    "title": "정수 표현: 1의 보수와 2의 보수",
+    "body": "컴퓨터는 음수를 표현하기 위해 보수를 쓴다. 1의 보수는 모든 비트를 뒤집은 값으로, +0과 -0이 따로 생기는 문제가 있다. 2의 보수는 모든 비트를 뒤집고 1을 더한 값으로, 0이 하나뿐이고 덧셈 회로 하나로 뺄셈까지 처리할 수 있어서 현재 거의 모든 CPU가 쓴다. n비트 2의 보수는 -2^(n-1)부터 2^(n-1)-1까지 표현하므로 8비트면 -128~127이다. 최댓값에 1을 더하면 최솟값으로 넘어가는 오버플로가 생긴다.",
+    "author": "jungle_keywords",
+    "section": "cs",
+    "keyword": "정수 표현",
+    "prereqs": [],
+    "tags": [
+      "2의보수",
+      "비트",
+      "정수"
+    ],
+    "comments": [],
+    "created_at": "2026-11-20T20:38:00"
+  },
+  {
+    "title": "실수 표현: 고정 소수점과 부동 소수점",
+    "body": "고정 소수점은 소수점 위치를 정해 두고 정수부와 소수부 비트를 나누는 방식이라 단순하지만 표현 범위가 좁다. 부동 소수점(IEEE 754)은 부호, 지수, 가수로 나눠 1.xxx × 2^지수 꼴로 저장해서 아주 작은 수와 큰 수를 모두 표현한다. 대신 0.1처럼 2진수로 딱 떨어지지 않는 수는 근삿값으로 저장되어 0.1 + 0.2 == 0.3이 거짓이 된다. 그래서 실수 비교는 오차 범위(epsilon) 안인지로 판단하고, 돈 계산에는 정수나 decimal을 쓴다.",
+    "author": "jungle_keywords",
+    "section": "cs",
+    "keyword": "실수 표현",
+    "prereqs": [
+      "정수 표현"
+    ],
+    "tags": [
+      "부동소수점",
+      "IEEE754"
+    ],
+    "comments": [],
+    "created_at": "2026-11-21T02:58:00"
+  },
+  {
+    "title": "32bit와 64bit 차이",
+    "body": "32bit, 64bit는 CPU가 한 번에 다루는 데이터 크기(워드)와 주소 크기를 말한다. 32bit 주소로는 2^32바이트, 즉 4GB까지만 가리킬 수 있어서 메모리를 더 달아도 한 프로세스가 쓰기 어렵다. 64bit에서는 주소 공간이 매우 넓어지고 레지스터 개수도 늘어난다. 대신 포인터가 4바이트에서 8바이트가 되어 포인터가 많은 자료구조는 메모리를 더 쓴다. C의 long 크기도 플랫폼마다 달라서 크기가 중요하면 int64_t 같은 고정 크기 타입을 쓴다.",
+    "author": "jungle_keywords",
+    "section": "cs",
+    "keyword": "32bit와 64bit",
+    "prereqs": [
+      "포인터와 배열"
+    ],
+    "tags": [
+      "CPU",
+      "주소공간"
+    ],
+    "comments": [],
+    "created_at": "2026-11-21T09:17:00"
+  },
+  {
+    "title": "Garbage Collection은 어떻게 메모리를 회수하나",
+    "body": "GC는 더 이상 쓰이지 않는 힙 객체를 자동으로 회수한다. 참조 카운팅은 객체를 가리키는 참조 수를 세다가 0이 되면 바로 해제하는데, 서로를 가리키는 순환 참조는 회수하지 못한다. Mark and Sweep은 루트(스택, 전역 변수)에서 닿는 객체를 표시하고 표시되지 않은 객체를 치운다. 파이썬은 참조 카운팅을 기본으로 쓰고 순환 참조는 별도의 세대별 GC가 처리한다. GC가 도는 동안 프로그램이 잠깐 멈추는 비용이 있다.",
+    "author": "jungle_keywords",
+    "section": "cs",
+    "keyword": "Garbage Collection",
+    "prereqs": [
+      "메모리 구조"
+    ],
+    "tags": [
+      "GC",
+      "메모리"
+    ],
+    "comments": [],
+    "created_at": "2026-11-21T15:37:00"
+  },
+  {
+    "title": "파이썬은 call by value일까 call by reference일까",
+    "body": "call by value는 값을 복사해 넘기고, call by reference는 변수 자체(주소)를 넘겨 함수 안에서 바꾸면 호출한 쪽 변수도 바뀐다. 파이썬은 객체에 대한 참조를 값으로 넘기는 방식(call by object reference)이다. 그래서 함수 안에서 리스트에 append하면 바깥 리스트도 바뀌지만, 매개변수에 새 리스트를 대입하면 바깥에는 영향이 없다. int, str 같은 불변 객체는 바꿀 방법이 없으니 값 전달처럼 보인다.",
+    "author": "jungle_keywords",
+    "section": "cs",
+    "keyword": "Call by value와 reference",
+    "prereqs": [
+      "메모리 구조"
+    ],
+    "tags": [
+      "파이썬",
+      "함수"
+    ],
+    "comments": [],
+    "created_at": "2026-11-21T21:56:00"
+  },
+  {
+    "title": "시간 복잡도와 Big-O 표기법",
+    "body": "시간 복잡도는 입력 크기 n이 커질 때 연산 횟수가 늘어나는 정도다. Big-O는 가장 빠르게 커지는 항만 남기고 상수를 버린 상한 표기로, 3n² + 5n은 O(n²)이다. 자주 보는 순서는 O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2^n). 코딩 테스트에서는 1초에 대략 1억 번 연산을 기준으로, n이 10만이면 O(n log n) 이하를 노린다.",
+    "author": "jungle_keywords",
+    "section": "algo",
+    "keyword": "시간 복잡도",
+    "prereqs": [],
+    "tags": [
+      "BigO",
+      "복잡도"
+    ],
+    "comments": [],
+    "created_at": "2026-11-22T04:16:00"
+  },
+  {
+    "title": "위상 정렬도 다뤄주세요!",
+    "body": "그래프 탐색 다음에 바로 나오는 문제들이 위상 정렬이 많은데 키워드 글이 없네요. 진입 차수로 하는 방법이랑 DFS로 하는 방법 둘 다 정리해 주시면 좋겠습니다. 사이클이 있을 때 어떻게 판별하는지도 같이 부탁드려요.",
+    "author": "student03",
+    "section": "request",
+    "tags": [
+      "알고리즘",
+      "그래프",
+      "위상정렬"
+    ],
+    "comments": [
+      {
+        "author": "student07",
+        "body": "+1 저도 이거 필요해요. 줄 세우기 문제에서 막혔습니다.",
+        "created_at": "2026-11-22T11:00:00"
+      },
+      {
+        "author": "student10",
+        "body": "DFS 버전은 후위 순서를 뒤집는다는 게 잘 이해가 안 돼서 그림으로 보고 싶어요.",
+        "created_at": "2026-11-22T13:20:00"
+      },
+      {
+        "author": "student02",
+        "body": "칸 알고리즘은 큐에서 꺼낸 개수가 정점 수보다 적으면 사이클이라는 것까지 넣어 주세요.",
+        "created_at": "2026-11-22T15:40:00"
+      },
+      {
+        "author": "student03",
+        "body": "선행 키워드로는 DFS와 BFS, 스택과 큐가 맞을 것 같아요.",
+        "created_at": "2026-11-22T16:05:00"
+      }
+    ],
+    "created_at": "2026-11-22T10:15:00"
+  },
+  {
+    "title": "재귀(Recursion)와 반복(Iteration)",
+    "body": "재귀는 함수가 자기 자신을 더 작은 입력으로 다시 부르는 방식이고, 종료 조건(base case)이 반드시 있어야 한다. 호출마다 스택 프레임이 쌓이므로 깊이가 깊으면 stack overflow가 날 수 있다. 반복은 for/while로 같은 일을 하며 추가 스택을 쓰지 않는다. 트리 순회, 분할 정복처럼 구조가 재귀적인 문제는 재귀가 읽기 쉽고, 깊이가 큰 문제는 명시적 스택을 쓴 반복으로 바꾼다. 파이썬은 기본 재귀 한도가 1000이다.",
+    "author": "jungle_keywords",
+    "section": "algo",
+    "keyword": "재귀와 반복",
+    "prereqs": [
+      "메모리 구조"
+    ],
+    "tags": [
+      "재귀",
+      "반복문"
+    ],
+    "comments": [],
+    "created_at": "2026-11-22T10:35:00"
+  },
+  {
+    "title": "배열과 연결 리스트 비교",
+    "body": "배열은 연속된 메모리에 원소를 두어 인덱스 접근이 O(1)이고 캐시 효율이 좋다. 대신 중간 삽입·삭제는 뒤 원소를 밀어야 해서 O(n)이다. 연결 리스트는 각 노드가 다음 노드의 포인터를 가져서, 위치를 알고 있으면 삽입·삭제가 O(1)이지만 i번째 원소를 찾으려면 처음부터 따라가야 해서 O(n)이다. 이중 연결 리스트는 이전 노드 포인터도 가져 양방향 이동과 삭제가 쉽다.",
+    "author": "jungle_keywords",
+    "section": "algo",
+    "keyword": "배열과 연결 리스트",
+    "prereqs": [
+      "포인터와 배열"
+    ],
+    "tags": [
+      "배열",
+      "연결리스트",
+      "자료구조"
+    ],
+    "comments": [],
+    "created_at": "2026-11-22T16:55:00"
+  },
+  {
+    "title": "스택과 큐",
+    "body": "스택은 마지막에 넣은 것을 먼저 꺼내는 LIFO 구조로, 함수 호출, 괄호 검사, 되돌리기에 쓰인다. 큐는 먼저 넣은 것을 먼저 꺼내는 FIFO 구조로, BFS나 작업 대기열에 쓰인다. 파이썬에서 리스트의 pop(0)은 O(n)이라 큐에는 collections.deque를 쓴다. 덱은 양쪽 끝에서 O(1)로 넣고 뺄 수 있다.",
+    "author": "jungle_keywords",
+    "section": "algo",
+    "keyword": "스택과 큐",
+    "prereqs": [
+      "배열과 연결 리스트"
+    ],
+    "tags": [
+      "스택",
+      "큐",
+      "자료구조"
+    ],
+    "comments": [],
+    "created_at": "2026-11-22T23:14:00"
+  },
+  {
+    "title": "정렬: QuickSort, MergeSort, HeapSort",
+    "body": "퀵 정렬은 피벗을 기준으로 작은 값과 큰 값을 나눈 뒤 양쪽을 재귀 정렬한다. 평균 O(n log n)으로 빠르지만 피벗이 계속 최솟값이면 O(n²)이다. 병합 정렬은 반으로 나눠 각각 정렬한 뒤 합치며, 항상 O(n log n)이고 안정 정렬이지만 O(n) 추가 메모리가 든다. 힙 정렬은 힙에서 최댓값을 하나씩 꺼내며 O(n log n), 추가 메모리 O(1)이지만 안정 정렬이 아니다. 파이썬 sort는 병합 정렬과 삽입 정렬을 섞은 Timsort다.",
+    "author": "jungle_keywords",
+    "section": "algo",
+    "keyword": "정렬",
+    "prereqs": [
+      "시간 복잡도",
+      "재귀와 반복"
+    ],
+    "tags": [
+      "정렬",
+      "분할정복"
+    ],
+    "comments": [],
+    "created_at": "2026-11-23T05:34:00"
+  },
+  {
+    "title": "해시 테이블과 충돌 처리",
+    "body": "해시 테이블은 키를 해시 함수로 배열 인덱스로 바꿔 평균 O(1)에 찾는다. 서로 다른 키가 같은 인덱스로 가는 충돌은 피할 수 없다. 체이닝은 같은 칸의 원소를 연결 리스트로 잇고, 개방 주소법은 다음 빈칸을 찾아 넣는다. 원소 수/칸 수인 load factor가 커지면 충돌이 늘어나므로, 기준을 넘으면 더 큰 배열을 만들어 모두 다시 넣는 rehashing을 한다. 파이썬 dict와 set이 해시 테이블이다.",
+    "author": "jungle_keywords",
+    "section": "algo",
+    "keyword": "해시 테이블",
+    "prereqs": [
+      "배열과 연결 리스트"
+    ],
+    "tags": [
+      "해시",
+      "자료구조"
+    ],
+    "comments": [],
+    "created_at": "2026-11-23T11:53:00"
+  },
+  {
+    "title": "그래프와 트리",
+    "body": "그래프는 정점과 간선의 집합이다. 방향/무방향, 가중치 유무로 나뉘고, 인접 행렬(O(V²) 메모리, 간선 확인 O(1))이나 인접 리스트(O(V+E) 메모리)로 표현한다. 트리는 사이클이 없고 모든 정점이 연결된 그래프로, 정점이 V개면 간선은 V-1개다. 루트를 정하면 부모-자식 관계가 생기고, 이진 트리는 자식이 최대 둘인 트리다.",
+    "author": "jungle_keywords",
+    "section": "algo",
+    "keyword": "그래프와 트리",
+    "prereqs": [
+      "배열과 연결 리스트"
+    ],
+    "tags": [
+      "그래프",
+      "트리"
+    ],
+    "comments": [],
+    "created_at": "2026-11-23T18:12:00"
+  },
+  {
+    "title": "DFS와 BFS",
+    "body": "DFS는 한 방향으로 끝까지 들어갔다가 돌아오는 탐색으로 스택(또는 재귀)을 쓴다. 경로 탐색, 사이클 판별, 백트래킹에 맞는다. BFS는 가까운 정점부터 차례로 넓혀 가는 탐색으로 큐를 쓴다. 가중치가 없는 그래프에서 최단 거리를 구할 때 BFS를 쓴다. 둘 다 시간 복잡도는 인접 리스트 기준 O(V+E)이고, 같은 정점을 두 번 넣지 않도록 방문 표시가 필요하다.",
+    "author": "jungle_keywords",
+    "section": "algo",
+    "keyword": "DFS와 BFS",
+    "prereqs": [
+      "그래프와 트리",
+      "스택과 큐"
+    ],
+    "tags": [
+      "DFS",
+      "BFS",
+      "그래프탐색"
+    ],
+    "comments": [],
+    "created_at": "2026-11-24T00:32:00"
+  },
+  {
+    "title": "Dynamic Programming과 Greedy",
+    "body": "DP는 큰 문제를 겹치는 작은 문제로 나누고, 작은 문제의 답을 저장해 다시 계산하지 않는 방법이다. 위에서 재귀+메모이제이션으로 하거나 아래에서 표를 채운다. 그리디는 매 순간 가장 좋아 보이는 선택을 하는 방법으로 빠르지만, 그 선택이 전체 최적을 보장할 때만 정답이다. 동전 문제에서 단위가 서로 배수면 그리디가 되고, 아니면 DP가 필요하다.",
+    "author": "jungle_keywords",
+    "section": "algo",
+    "keyword": "DP와 그리디",
+    "prereqs": [
+      "재귀와 반복"
+    ],
+    "tags": [
+      "DP",
+      "그리디"
+    ],
+    "comments": [],
+    "created_at": "2026-11-24T06:51:00"
+  },
+  {
+    "title": "SSD와 HDD 차이 다뤄주세요",
+    "body": "CS 기초 키워드 목록에 SSD, HDD가 있는데 아직 글이 없어요. 랜덤 접근이 왜 HDD에서 특히 느린지, SSD의 쓰기 수명이 왜 있는지 궁금합니다.",
+    "author": "student11",
+    "section": "request",
+    "tags": [
+      "CS기초",
+      "저장장치"
+    ],
+    "comments": [
+      {
+        "author": "student06",
+        "body": "탐색 시간과 회전 지연 얘기가 꼭 들어가면 좋겠어요.",
+        "created_at": "2026-11-24T12:10:00"
+      },
+      {
+        "author": "student09",
+        "body": "파일 시스템이나 B+Tree가 왜 디스크 블록 단위를 신경 쓰는지와도 연결되니까 DB 섹션에서 링크해 주세요.",
+        "created_at": "2026-11-24T14:30:00"
+      }
+    ],
+    "created_at": "2026-11-24T09:40:00"
+  },
+  {
+    "title": "균형 이진 탐색 트리: AVL과 Red-Black Tree",
+    "body": "이진 탐색 트리는 왼쪽 < 부모 < 오른쪽 규칙으로 탐색이 O(높이)다. 정렬된 순서로 넣으면 한쪽으로 치우쳐 O(n)이 되므로 회전으로 높이를 O(log n)에 유지하는 균형 트리를 쓴다. AVL은 좌우 높이 차를 1 이하로 엄격하게 유지해 탐색이 빠르고, Red-Black Tree는 색 규칙으로 덜 엄격하게 균형을 맞춰 삽입·삭제 시 회전이 적다. 정글에서는 RB 트리 삽입·삭제를 직접 구현한다.",
+    "author": "jungle_keywords",
+    "section": "algo",
+    "keyword": "균형 이진 탐색 트리",
+    "prereqs": [
+      "그래프와 트리"
+    ],
+    "tags": [
+      "BST",
+      "레드블랙트리",
+      "AVL"
+    ],
+    "comments": [],
+    "created_at": "2026-11-24T13:11:00"
+  },
+  {
+    "title": "동적 메모리 할당과 malloc lab 개요",
+    "body": "malloc은 힙에서 요청한 크기 이상의 블록을 찾아 주소를 돌려주고, free는 그 블록을 다시 쓸 수 있게 표시한다. 할당기는 각 블록 앞(헤더)과 뒤(푸터)에 크기와 할당 여부를 적어 블록 경계를 알아낸다. 힙이 부족하면 sbrk로 힙을 늘린다. malloc lab은 처리량(초당 요청 처리 수)과 메모리 이용률을 함께 평가하므로 두 목표 사이에서 균형을 잡아야 한다.",
+    "author": "jungle_keywords",
+    "section": "malloc",
+    "keyword": "동적 메모리 할당",
+    "prereqs": [
+      "메모리 구조",
+      "포인터와 배열"
+    ],
+    "tags": [
+      "malloc",
+      "힙",
+      "C"
+    ],
+    "comments": [],
+    "created_at": "2026-11-24T19:30:00"
+  },
+  {
+    "title": "내부 단편화와 외부 단편화",
+    "body": "내부 단편화는 할당된 블록이 요청보다 커서 블록 안에 남는 낭비다. 정렬 단위(8바이트 등)로 올림하거나 헤더·푸터를 붙이면 생긴다. 외부 단편화는 빈 공간의 합은 충분한데 하나로 이어진 큰 블록이 없어 요청을 못 받는 상태다. 인접한 빈 블록을 합치는 coalescing과 배치 정책(first fit, best fit)으로 외부 단편화를 줄인다.",
+    "author": "jungle_keywords",
+    "section": "malloc",
+    "keyword": "단편화",
+    "prereqs": [
+      "동적 메모리 할당"
+    ],
+    "tags": [
+      "단편화",
+      "malloc"
+    ],
+    "comments": [],
+    "created_at": "2026-11-25T01:50:00"
+  },
+  {
+    "title": "Implicit Free List",
+    "body": "implicit free list는 별도 리스트 없이 헤더의 크기 정보로 힙의 모든 블록을 처음부터 차례로 훑는 방식이다. 구현이 가장 단순하지만, 할당할 때마다 할당된 블록까지 다 지나가야 해서 블록 수에 비례하는 시간이 든다. first fit은 처음 맞는 블록, next fit은 지난번 위치부터, best fit은 가장 딱 맞는 블록을 고른다. free 시 앞뒤 블록이 비어 있으면 경계 태그(푸터)를 보고 합친다.",
+    "author": "jungle_keywords",
+    "section": "malloc",
+    "keyword": "Implicit Free List",
+    "prereqs": [
+      "동적 메모리 할당"
+    ],
+    "tags": [
+      "malloc",
+      "freelist"
+    ],
+    "comments": [],
+    "created_at": "2026-11-25T08:09:00"
+  },
+  {
+    "title": "Explicit Free List",
+    "body": "explicit free list는 빈 블록끼리만 이중 연결 리스트로 묶는다. 빈 블록의 payload 자리에 이전/다음 빈 블록 포인터를 저장하므로 추가 메모리가 들지 않는다. 할당할 때 빈 블록만 훑으면 되어 implicit보다 빠르다. 새 빈 블록을 리스트 앞에 넣는 LIFO 방식이 단순하고, 주소 순으로 넣으면 이용률이 조금 좋아진다. coalesce할 때 합쳐지는 블록을 리스트에서 빼는 순서를 틀리기 쉽다.",
+    "author": "jungle_keywords",
+    "section": "malloc",
+    "keyword": "Explicit Free List",
+    "prereqs": [
+      "Implicit Free List",
+      "배열과 연결 리스트"
+    ],
+    "tags": [
+      "malloc",
+      "freelist",
+      "연결리스트"
+    ],
+    "comments": [],
+    "created_at": "2026-11-25T14:29:00"
+  },
+  {
+    "title": "Segregated Free List",
+    "body": "segregated free list는 빈 블록을 크기 구간별로 여러 리스트에 나눠 둔다. 예를 들어 16~31, 32~63, 64~127바이트처럼 2의 거듭제곱 구간을 쓴다. 요청 크기에 맞는 구간부터 찾고 없으면 더 큰 구간으로 넘어가므로 탐색이 빠르고, 구간 안에서 first fit만 해도 best fit에 가까워 이용률도 좋다. malloc lab에서 높은 점수를 받는 구현이 보통 이 방식이다.",
+    "author": "jungle_keywords",
+    "section": "malloc",
+    "keyword": "Segregated Free List",
+    "prereqs": [
+      "Explicit Free List"
+    ],
+    "tags": [
+      "malloc",
+      "seglist"
+    ],
+    "comments": [],
+    "created_at": "2026-11-25T20:48:00"
+  },
+  {
+    "title": "Buddy System",
+    "body": "buddy system은 블록 크기를 2의 거듭제곱으로만 쓰는 할당 방식이다. 큰 블록을 반씩 쪼개 요청에 맞는 크기를 만들고, 쪼개진 두 블록을 서로의 buddy라고 한다. 해제할 때 buddy도 비어 있으면 다시 합친다. buddy의 주소는 비트 하나만 뒤집으면 구할 수 있어서 병합이 매우 빠르다. 대신 크기를 2의 거듭제곱으로 올림하므로 내부 단편화가 크다. 리눅스 커널의 페이지 할당기가 이 방식을 쓴다.",
+    "author": "jungle_keywords",
+    "section": "malloc",
+    "keyword": "Buddy System",
+    "prereqs": [
+      "Segregated Free List",
+      "단편화"
+    ],
+    "tags": [
+      "malloc",
+      "buddy"
+    ],
+    "comments": [],
+    "created_at": "2026-11-26T03:08:00"
+  },
+  {
+    "title": "OSI 7계층",
+    "body": "OSI 7계층은 통신 기능을 물리, 데이터 링크, 네트워크, 전송, 세션, 표현, 응용 계층으로 나눈 참조 모델이다. 실제 인터넷은 이를 단순화한 TCP/IP 4계층(링크, 인터넷, 전송, 응용)을 쓴다. 데이터를 보낼 때는 각 계층이 자기 헤더를 붙이는 캡슐화가 일어나고, 받을 때는 아래 계층부터 헤더를 떼어 낸다. 계층을 나누면 한 계층을 바꿔도 다른 계층에 영향이 적다. IP는 네트워크 계층, TCP/UDP는 전송 계층, HTTP는 응용 계층이다.",
+    "author": "jungle_keywords",
+    "section": "network",
+    "keyword": "OSI 7계층",
+    "prereqs": [],
+    "tags": [
+      "네트워크",
+      "OSI"
+    ],
+    "comments": [],
+    "created_at": "2026-11-26T09:27:00"
+  },
+  {
+    "title": "TCP와 UDP",
+    "body": "TCP는 연결형 프로토콜이다. 3-way handshake(SYN, SYN+ACK, ACK)로 연결을 맺고, 순서 번호와 ACK, 재전송으로 데이터가 순서대로 빠짐없이 도착하게 보장하며, 흐름 제어와 혼잡 제어를 한다. 연결 종료는 4-way handshake로 한다. UDP는 연결 없이 데이터그램을 보내기만 해서 헤더가 작고 빠르지만 순서와 도착을 보장하지 않는다. 웹과 파일 전송은 TCP, DNS 조회와 실시간 스트리밍은 UDP를 주로 쓴다.",
+    "author": "jungle_keywords",
+    "section": "network",
+    "keyword": "TCP와 UDP",
+    "prereqs": [
+      "OSI 7계층"
+    ],
+    "tags": [
+      "TCP",
+      "UDP",
+      "전송계층"
+    ],
+    "comments": [
+      {
+        "author": "student04",
+        "body": "3-way handshake에서 마지막 ACK가 유실되면 서버는 SYN+ACK를 재전송해요.",
+        "created_at": "2026-11-26T18:47:00"
+      }
+    ],
+    "created_at": "2026-11-26T15:47:00"
+  },
+  {
+    "title": "Deep Copy와 Shallow Copy 정리 부탁드립니다",
+    "body": "2차원 리스트를 [[0]*m]*n으로 만들었다가 한 칸만 바꿨는데 모든 행이 같이 바뀌는 버그를 겪었습니다. copy.copy와 copy.deepcopy 차이, 그리고 리스트 슬라이싱이 어느 쪽인지 정리해 주세요.",
+    "author": "student05",
+    "section": "request",
+    "tags": [
+      "파이썬",
+      "메모리"
+    ],
+    "comments": [
+      {
+        "author": "student12",
+        "body": "그 버그 저도 겪었어요. 같은 리스트 객체를 n번 참조해서 그런 거더라고요.",
+        "created_at": "2026-11-26T21:10:00"
+      },
+      {
+        "author": "student01",
+        "body": "Call by value와 reference 글을 선행으로 걸면 좋겠네요.",
+        "created_at": "2026-11-26T22:00:00"
+      },
+      {
+        "author": "student08",
+        "body": "슬라이싱은 얕은 복사라는 것도 꼭 넣어 주세요.",
+        "created_at": "2026-11-27T09:15:00"
+      }
+    ],
+    "created_at": "2026-11-26T20:30:00"
+  },
+  {
+    "title": "DNS: 도메인 이름을 IP로 바꾸기",
+    "body": "DNS는 www.example.com 같은 도메인 이름을 IP 주소로 바꿔 주는 분산 데이터베이스다. 클라이언트는 로컬 DNS 서버에 묻고, 로컬 DNS 서버는 캐시에 없으면 루트 서버, TLD 서버(.com), 권한 있는 네임서버 순으로 물어 답을 얻는다. 답에는 TTL이 있어서 그 시간 동안 캐시한다. 조회는 보통 UDP 53번 포트를 쓰고, 응답이 크면 TCP를 쓴다.",
+    "author": "jungle_keywords",
+    "section": "network",
+    "keyword": "DNS",
+    "prereqs": [
+      "TCP와 UDP"
+    ],
+    "tags": [
+      "DNS",
+      "네트워크"
+    ],
+    "comments": [],
+    "created_at": "2026-11-26T22:06:00"
+  },
+  {
+    "title": "HTTP와 HTTP 메서드",
+    "body": "HTTP는 클라이언트가 요청을 보내고 서버가 응답하는 응용 계층 프로토콜로, 보통 TCP 위에서 동작하고 상태를 저장하지 않는다(stateless). 요청은 메서드, 경로, 헤더, 본문으로 이뤄진다. GET은 조회, POST는 생성, PUT은 전체 수정, PATCH는 일부 수정, DELETE는 삭제에 쓴다. GET, PUT, DELETE는 여러 번 보내도 결과가 같은 멱등 메서드이고 POST는 아니다. 응답 상태 코드는 2xx 성공, 4xx 클라이언트 오류, 5xx 서버 오류다.",
+    "author": "jungle_keywords",
+    "section": "network",
+    "keyword": "HTTP와 메서드",
+    "prereqs": [
+      "TCP와 UDP"
+    ],
+    "tags": [
+      "HTTP",
+      "웹"
+    ],
+    "comments": [],
+    "created_at": "2026-11-27T04:25:00"
+  },
+  {
+    "title": "REST API 설계",
+    "body": "REST는 자원을 URL로 표현하고, 그 자원에 대한 행동은 HTTP 메서드로 표현하는 설계 방식이다. 예를 들어 GET /api/posts는 목록, GET /api/posts/1은 상세, POST /api/posts는 생성이다. URL에는 동사 대신 명사를 쓰고, 결과는 상태 코드로 알린다(생성 201, 잘못된 입력 400, 없음 404). 서버는 요청 사이에 클라이언트 상태를 저장하지 않는다.",
+    "author": "jungle_keywords",
+    "section": "network",
+    "keyword": "REST API",
+    "prereqs": [
+      "HTTP와 메서드"
+    ],
+    "tags": [
+      "REST",
+      "API"
+    ],
+    "comments": [],
+    "created_at": "2026-11-27T10:45:00"
+  },
+  {
+    "title": "BSD 소켓 프로그래밍",
+    "body": "소켓은 네트워크 통신의 끝점이며, 유닉스에서는 파일 디스크립터로 다룬다. TCP 서버는 socket → bind(주소와 포트 지정) → listen → accept 순서로 연결을 받고, accept가 돌려준 새 디스크립터로 read/write한다. 클라이언트는 socket → connect 후 read/write한다. accept와 read는 기본적으로 블로킹이라, 여러 클라이언트를 받으려면 스레드, 프로세스, 또는 I/O 멀티플렉싱(select, epoll)이 필요하다.",
+    "author": "jungle_keywords",
+    "section": "network",
+    "keyword": "BSD 소켓",
+    "prereqs": [
+      "TCP와 UDP",
+      "파일 디스크립터"
+    ],
+    "tags": [
+      "소켓",
+      "네트워크",
+      "C"
+    ],
+    "comments": [],
+    "created_at": "2026-11-27T17:04:00"
+  },
+  {
+    "title": "프록시 서버",
+    "body": "프록시 서버는 클라이언트와 서버 사이에서 요청을 대신 전달한다. 클라이언트 쪽에 두는 포워드 프록시는 접근 제어와 캐싱에, 서버 쪽에 두는 리버스 프록시는 부하 분산, TLS 처리, 정적 파일 캐싱에 쓴다. 정글 웹 프록시 과제에서는 클라이언트 요청을 파싱해 원 서버에 다시 요청하고, 동시 요청을 스레드로 처리하며, 응답을 캐시에 저장한다.",
+    "author": "jungle_keywords",
+    "section": "network",
+    "keyword": "프록시 서버",
+    "prereqs": [
+      "BSD 소켓",
+      "HTTP와 메서드"
+    ],
+    "tags": [
+      "프록시",
+      "캐시",
+      "웹"
+    ],
+    "comments": [],
+    "created_at": "2026-11-27T23:24:00"
+  },
+  {
+    "title": "CDN (Content Delivery Network)",
+    "body": "CDN은 이미지, JS, CSS 같은 정적 콘텐츠를 여러 지역의 엣지 서버에 복사해 두고, 사용자와 가까운 서버에서 응답하는 네트워크다. 보통 DNS가 사용자 위치에 맞는 엣지 서버 IP를 알려 주는 방식으로 연결한다. 응답 시간이 줄고 원 서버 부하도 준다. 엣지에 없으면 원 서버에서 가져와 캐시하고, 캐시 만료 시간은 Cache-Control 헤더로 정한다.",
+    "author": "jungle_keywords",
+    "section": "network",
+    "keyword": "CDN",
+    "prereqs": [
+      "DNS",
+      "캐시"
+    ],
+    "tags": [
+      "CDN",
+      "캐시",
+      "웹"
+    ],
+    "comments": [],
+    "created_at": "2026-11-28T05:43:00"
+  },
+  {
+    "title": "운영체제와 커널",
+    "body": "운영체제는 하드웨어 자원(CPU, 메모리, 디스크, 장치)을 관리하고, 프로그램이 이를 안전하고 편하게 쓰도록 추상화를 제공하는 소프트웨어다. 커널은 그 핵심으로, 항상 메모리에 상주하며 특권 모드에서 실행된다. 프로세스 관리, 메모리 관리, 파일 시스템, 장치 드라이버를 맡는다. 사용자 프로그램은 하드웨어에 직접 접근하지 못하고 시스템 콜로 커널에 요청한다.",
+    "author": "jungle_keywords",
+    "section": "os",
+    "keyword": "운영체제와 커널",
+    "prereqs": [],
+    "tags": [
+      "운영체제",
+      "커널"
+    ],
+    "comments": [],
+    "created_at": "2026-11-28T12:03:00"
+  },
+  {
+    "title": "시스템 콜 (System Call)",
+    "body": "시스템 콜은 사용자 프로그램이 커널 기능(파일 읽기, 프로세스 생성, 메모리 요청)을 요청하는 통로다. 호출하면 CPU가 사용자 모드에서 커널 모드로 바뀌고, 커널은 시스템 콜 번호로 처리 함수를 찾아 실행한 뒤 사용자 모드로 돌아간다. 모드 전환과 인자 검증 때문에 일반 함수 호출보다 비싸다. 그래서 printf 같은 라이브러리는 버퍼에 모았다가 write를 한 번에 부른다. 대표 예: read, write, open, fork, exec, exit.",
+    "author": "jungle_keywords",
+    "section": "os",
+    "keyword": "시스템 콜",
+    "prereqs": [
+      "운영체제와 커널"
+    ],
+    "tags": [
+      "시스템콜",
+      "커널"
+    ],
+    "comments": [],
+    "created_at": "2026-11-28T18:22:00"
+  },
+  {
+    "title": "인터럽트 (Interrupt)",
+    "body": "인터럽트는 CPU가 하던 일을 잠시 멈추고 급한 일을 처리하게 하는 신호다. 하드웨어 인터럽트는 타이머, 키보드, 디스크 같은 장치가 보내고, 소프트웨어 인터럽트(트랩, 예외)는 시스템 콜이나 0으로 나누기 같은 오류에서 생긴다. CPU는 현재 상태를 저장하고 인터럽트 벡터 테이블에서 처리 루틴을 찾아 실행한 뒤 원래 위치로 돌아간다. 타이머 인터럽트 덕분에 OS가 주기적으로 CPU를 되찾아 스케줄링할 수 있다.",
+    "author": "jungle_keywords",
+    "section": "os",
+    "keyword": "인터럽트",
+    "prereqs": [
+      "운영체제와 커널"
+    ],
+    "tags": [
+      "인터럽트",
+      "커널"
+    ],
+    "comments": [],
+    "created_at": "2026-11-29T00:42:00"
+  },
+  {
+    "title": "프로세스와 스레드",
+    "body": "프로세스는 실행 중인 프로그램으로, 독립된 주소 공간(코드, 데이터, 힙, 스택)과 PCB(프로세스 상태, 레지스터, 열린 파일 등)를 가진다. 스레드는 프로세스 안의 실행 흐름으로, 같은 프로세스의 스레드끼리 코드, 데이터, 힙, 열린 파일을 공유하고 스택과 레지스터만 따로 가진다. 그래서 스레드는 만들고 전환하는 비용이 작고 데이터 공유가 쉽지만, 공유 데이터에 동시에 접근하면 동기화가 필요하다. 프로세스 사이 통신에는 파이프, 소켓, 공유 메모리 같은 IPC를 쓴다.",
+    "author": "jungle_keywords",
+    "section": "os",
+    "keyword": "프로세스와 스레드",
+    "prereqs": [
+      "운영체제와 커널",
+      "메모리 구조"
+    ],
+    "tags": [
+      "프로세스",
+      "스레드",
+      "운영체제"
+    ],
+    "comments": [
+      {
+        "author": "student05",
+        "body": "스레드는 PCB 대신 TCB를 가진다는 것도 덧붙이면 좋겠어요.",
+        "created_at": "2026-11-29T09:01:00"
+      },
+      {
+        "author": "student08",
+        "body": "파일 디스크립터 테이블도 스레드끼리 공유한다는 점이 시험에 자주 나와요.",
+        "created_at": "2026-11-29T13:01:00"
+      }
+    ],
+    "created_at": "2026-11-29T07:01:00"
+  },
+  {
+    "title": "Context Switching (문맥 교환)",
+    "body": "문맥 교환은 CPU가 실행 중인 프로세스(스레드)를 바꿀 때, 현재 레지스터, 프로그램 카운터, 스택 포인터를 PCB/TCB에 저장하고 다음 것의 값을 복원하는 작업이다. 타이머 인터럽트로 시간 할당량이 끝나거나, I/O를 기다리느라 막히면 일어난다. 직접 비용은 저장·복원과 스케줄러 실행이고, 더 큰 간접 비용은 캐시와 TLB가 새 작업과 맞지 않아 생기는 미스다. 같은 프로세스의 스레드끼리 전환하면 주소 공간이 같아 페이지 테이블을 바꾸지 않으므로 보통 더 싸다.",
+    "author": "jungle_keywords",
+    "section": "os",
+    "keyword": "Context Switching",
+    "prereqs": [
+      "프로세스와 스레드",
+      "인터럽트"
+    ],
+    "tags": [
+      "문맥교환",
+      "운영체제",
+      "스레드"
+    ],
+    "comments": [
+      {
+        "author": "student02",
+        "body": "같은 프로세스의 스레드끼리 전환하면 TLB를 안 비워도 된다는 부분이 핵심이네요.",
+        "created_at": "2026-11-29T16:21:00"
+      },
+      {
+        "author": "student09",
+        "body": "간접 비용은 perf로 전환 전후 캐시 미스 수를 비교해 보면 체감할 수 있어요.",
+        "created_at": "2026-11-29T18:21:00"
+      },
+      {
+        "author": "student04",
+        "body": "스레드 전환이라도 다른 코어로 옮겨지면 캐시를 다시 데워야 해서 항상 싸다고 보긴 어려워요.",
+        "created_at": "2026-11-29T21:21:00"
+      },
+      {
+        "author": "student06",
+        "body": "결국 비용의 핵심은 주소 공간 전환 여부와 캐시 상태라고 정리하면 되겠네요.",
+        "created_at": "2026-11-29T23:21:00"
+      }
+    ],
+    "created_at": "2026-11-29T13:21:00"
+  },
+  {
+    "title": "CPU 스케줄링 알고리즘",
+    "body": "CPU 스케줄러는 준비 큐에서 다음에 실행할 작업을 고른다. FCFS는 도착 순서대로, SJF는 실행 시간이 짧은 것부터(평균 대기 시간 최소, 하지만 실행 시간 예측이 어려움), Round Robin은 시간 할당량(time quantum)만큼씩 돌아가며 실행한다. 우선순위 스케줄링은 낮은 우선순위 작업이 계속 밀리는 기아 문제가 있어 aging으로 해결한다. MLFQ는 여러 단계 큐로 짧은 대화형 작업을 우대한다. 할당량이 너무 작으면 문맥 교환이 많아져 오버헤드가 커진다.",
+    "author": "jungle_keywords",
+    "section": "os",
+    "keyword": "CPU 스케줄링",
+    "prereqs": [
+      "Context Switching"
+    ],
+    "tags": [
+      "스케줄링",
+      "운영체제"
+    ],
+    "comments": [],
+    "created_at": "2026-11-29T19:40:00"
+  },
+  {
+    "title": "Race Condition (경쟁 상태)",
+    "body": "race condition은 여러 스레드가 공유 데이터에 동시에 접근할 때, 실행 순서에 따라 결과가 달라지는 상황이다. count++는 읽기, 더하기, 쓰기 세 단계라서 두 스레드가 동시에 실행하면 증가가 한 번 사라질 수 있다. 공유 데이터에 접근하는 코드 구간을 임계 구역(critical section)이라 하고, 한 번에 한 스레드만 들어가도록 상호 배제를 보장해야 한다.",
+    "author": "jungle_keywords",
+    "section": "os",
+    "keyword": "Race Condition",
+    "prereqs": [
+      "프로세스와 스레드"
+    ],
+    "tags": [
+      "동기화",
+      "경쟁상태"
+    ],
+    "comments": [],
+    "created_at": "2026-11-30T02:00:00"
+  },
+  {
+    "title": "Atomic Operation (원자적 연산)",
+    "body": "원자적 연산은 중간에 끊기지 않고 한 번에 완료되는 연산이다. 다른 스레드는 연산 전이나 후의 상태만 보고 중간 상태를 볼 수 없다. CPU는 test-and-set, compare-and-swap(CAS) 같은 원자적 명령을 제공하고, 락과 세마포어는 이 명령 위에 만들어진다. 단순한 카운터 증가는 락 대신 atomic 연산으로 처리하면 더 빠르다.",
+    "author": "jungle_keywords",
+    "section": "os",
+    "keyword": "원자적 연산",
+    "prereqs": [
+      "Race Condition"
+    ],
+    "tags": [
+      "동기화",
+      "원자적연산"
+    ],
+    "comments": [],
+    "created_at": "2026-11-30T08:19:00"
+  },
+  {
+    "title": "Semaphore와 Mutex",
+    "body": "뮤텍스는 임계 구역에 한 스레드만 들어가게 하는 락으로, 잠근 스레드만 풀 수 있다. 세마포어는 정수 값을 가진 동기화 도구로, down(P, wait)은 값을 줄이고 0이면 기다리며, up(V, signal)은 값을 늘리고 기다리는 스레드를 깨운다. 값이 1이면 뮤텍스처럼 쓰고, N이면 자원 N개를 나눠 쓰게 한다. 세마포어는 다른 스레드가 up할 수 있어서 \"작업이 끝났다\"는 신호 전달에도 쓴다.",
+    "author": "jungle_keywords",
+    "section": "os",
+    "keyword": "세마포어와 뮤텍스",
+    "prereqs": [
+      "Race Condition",
+      "원자적 연산"
+    ],
+    "tags": [
+      "동기화",
+      "세마포어",
+      "뮤텍스"
+    ],
+    "comments": [],
+    "created_at": "2026-11-30T14:38:00"
+  },
+  {
+    "title": "Deadlock (교착 상태)",
+    "body": "데드락은 두 개 이상의 스레드가 서로가 가진 자원을 기다리며 영원히 멈춘 상태다. 상호 배제, 점유 대기, 비선점, 순환 대기의 네 조건이 모두 성립할 때 생긴다. 하나라도 깨면 예방할 수 있고, 실전에서 가장 흔한 방법은 모든 스레드가 락을 같은 순서로 잡게 해서 순환 대기를 없애는 것이다. 은행원 알고리즘은 안전한 상태일 때만 자원을 내주는 회피 방법이다.",
+    "author": "jungle_keywords",
+    "section": "os",
+    "keyword": "데드락",
+    "prereqs": [
+      "세마포어와 뮤텍스"
+    ],
+    "tags": [
+      "데드락",
+      "동기화"
+    ],
+    "comments": [],
+    "created_at": "2026-11-30T20:58:00"
+  },
+  {
+    "title": "Cache와 지역성",
+    "body": "캐시는 느린 저장 장치의 데이터 일부를 빠른 장치에 복사해 두는 것이다. CPU에는 L1, L2, L3 캐시가 있고, 레지스터 < 캐시 < 메모리 < 디스크 순으로 느려지고 커진다. 캐시가 잘 맞는 이유는 지역성 때문이다. 최근에 쓴 데이터를 곧 다시 쓰는 시간 지역성, 근처 데이터를 이어서 쓰는 공간 지역성이 있다. 배열을 순서대로 도는 코드가 빠른 이유가 공간 지역성이다. 캐시가 가득 차면 LRU 같은 교체 정책으로 뺄 것을 고른다.",
+    "author": "jungle_keywords",
+    "section": "os",
+    "keyword": "캐시",
+    "prereqs": [],
+    "tags": [
+      "캐시",
+      "메모리계층"
+    ],
+    "comments": [],
+    "created_at": "2026-12-01T03:17:00"
+  },
+  {
+    "title": "가상 메모리 (Virtual Memory)",
+    "body": "가상 메모리는 각 프로세스에 독립된 큰 주소 공간이 있는 것처럼 보이게 하는 기법이다. 프로세스는 가상 주소만 쓰고, MMU가 실행 중에 이를 물리 주소로 바꾼다. 덕분에 프로세스끼리 메모리가 격리되고, 물리 메모리보다 큰 프로그램도 필요한 부분만 메모리에 올려 실행할 수 있으며, 공유 라이브러리를 여러 프로세스가 같은 물리 페이지로 공유할 수 있다.",
+    "author": "jungle_keywords",
+    "section": "os",
+    "keyword": "가상 메모리",
+    "prereqs": [
+      "메모리 구조",
+      "프로세스와 스레드"
+    ],
+    "tags": [
+      "가상메모리",
+      "운영체제"
+    ],
+    "comments": [],
+    "created_at": "2026-12-01T09:37:00"
+  },
+  {
+    "title": "페이징 기법과 페이지 테이블",
+    "body": "페이징은 가상 주소 공간을 고정 크기 페이지(보통 4KB)로, 물리 메모리를 같은 크기의 프레임으로 나누고, 페이지 테이블로 페이지 번호를 프레임 번호에 대응시키는 방식이다. 가상 주소는 페이지 번호와 오프셋으로 나뉜다. 크기가 고정이라 외부 단편화가 없지만, 마지막 페이지에 내부 단편화가 생긴다. 64bit 주소 공간에서는 페이지 테이블이 너무 커지므로 여러 단계로 나눈 다단계 페이지 테이블을 쓴다.",
+    "author": "jungle_keywords",
+    "section": "os",
+    "keyword": "페이징",
+    "prereqs": [
+      "가상 메모리"
+    ],
+    "tags": [
+      "페이징",
+      "가상메모리"
+    ],
+    "comments": [],
+    "created_at": "2026-12-01T15:56:00"
+  },
+  {
+    "title": "PintOS Project 4 파일 시스템 키워드도 다뤄주세요",
+    "body": "PintOS 섹션이 Project 1~3까지만 있어요. Project 4의 FAT, inode, buffer cache, 하드 링크와 소프트 링크도 정리해 주시면 좋겠습니다. 특히 extensible file을 어떻게 구현하는지 감이 안 옵니다.",
+    "author": "student04",
+    "section": "request",
+    "tags": [
+      "PintOS",
+      "파일시스템"
+    ],
+    "comments": [
+      {
+        "author": "student09",
+        "body": "buffer cache는 OS 섹션의 캐시 글을 선행으로 두면 될 것 같아요.",
+        "created_at": "2026-12-01T20:00:00"
+      },
+      {
+        "author": "student06",
+        "body": "하드 링크와 소프트 링크는 inode 개념을 먼저 알아야 이해돼서 순서가 중요해요.",
+        "created_at": "2026-12-01T21:30:00"
+      },
+      {
+        "author": "student02",
+        "body": "FAT 체인 따라가는 그림 있으면 좋겠습니다.",
+        "created_at": "2026-12-02T09:00:00"
+      },
+      {
+        "author": "student04",
+        "body": "저널링도 키워드 목록에 있으니 같이 부탁드려요.",
+        "created_at": "2026-12-02T10:40:00"
+      }
+    ],
+    "created_at": "2026-12-01T19:20:00"
+  },
+  {
+    "title": "TLB (Translation Lookaside Buffer)",
+    "body": "TLB는 최근에 쓴 페이지 번호 → 프레임 번호 변환 결과를 저장하는 MMU 안의 작은 캐시다. 페이지 테이블은 메모리에 있어서 매번 찾으면 메모리 접근이 두 배 이상 늘어나는데, TLB에 있으면(TLB hit) 바로 변환한다. 프로세스가 바뀌면 주소 공간이 달라져 TLB를 비워야 하는데, ASID로 프로세스를 구분하면 비우지 않아도 된다. 문맥 교환의 간접 비용 중 하나가 TLB 미스다.",
+    "author": "jungle_keywords",
+    "section": "os",
+    "keyword": "TLB",
+    "prereqs": [
+      "페이징",
+      "캐시"
+    ],
+    "tags": [
+      "TLB",
+      "페이징",
+      "캐시"
+    ],
+    "comments": [],
+    "created_at": "2026-12-01T22:16:00"
+  },
+  {
+    "title": "Page Fault 처리 흐름",
+    "body": "페이지 폴트는 접근한 페이지가 물리 메모리에 없을 때 MMU가 일으키는 예외다. 커널은 그 주소가 유효한지 확인하고, 유효하면 빈 프레임을 구해(없으면 교체 정책으로 희생 페이지를 내보내고) 디스크에서 페이지를 읽어 온 뒤 페이지 테이블을 갱신하고 해당 명령을 다시 실행한다. 유효하지 않은 주소면 segmentation fault로 프로세스를 끝낸다. 디스크 접근 때문에 비용이 매우 크다.",
+    "author": "jungle_keywords",
+    "section": "os",
+    "keyword": "Page Fault",
+    "prereqs": [
+      "페이징",
+      "인터럽트"
+    ],
+    "tags": [
+      "페이지폴트",
+      "가상메모리"
+    ],
+    "comments": [],
+    "created_at": "2026-12-02T04:35:00"
+  },
+  {
+    "title": "파일 디스크립터 (File Descriptor)",
+    "body": "파일 디스크립터는 프로세스가 연 파일을 가리키는 음이 아닌 정수다. open이 돌려주는 번호이고, read, write, close에 이 번호를 넘긴다. 0은 표준 입력, 1은 표준 출력, 2는 표준 에러다. 프로세스마다 디스크립터 테이블이 있고, 각 항목은 시스템 전체의 open file table 항목(파일 오프셋 포함)을 가리킨다. 유닉스에서는 파일뿐 아니라 소켓, 파이프도 디스크립터로 다룬다.",
+    "author": "jungle_keywords",
+    "section": "os",
+    "keyword": "파일 디스크립터",
+    "prereqs": [
+      "시스템 콜"
+    ],
+    "tags": [
+      "파일디스크립터",
+      "파일시스템"
+    ],
+    "comments": [],
+    "created_at": "2026-12-02T10:55:00"
+  },
+  {
+    "title": "리눅스 리다이렉션과 파이프",
+    "body": "리다이렉션은 표준 입출력을 파일로 바꾸는 것이다. cmd > out.txt는 표준 출력(1)을 파일로, cmd < in.txt는 표준 입력(0)을 파일에서, 2>는 표준 에러를 돌린다. 쉘은 dup2로 파일 디스크립터를 복제해서 구현한다. 파이프 cmd1 | cmd2는 cmd1의 표준 출력을 cmd2의 표준 입력으로 연결하며, pipe 시스템 콜로 만든 커널 버퍼를 통해 데이터가 흐른다.",
+    "author": "jungle_keywords",
+    "section": "os",
+    "keyword": "리다이렉션과 파이프",
+    "prereqs": [
+      "파일 디스크립터"
+    ],
+    "tags": [
+      "리눅스",
+      "파이프",
+      "쉘"
+    ],
+    "comments": [],
+    "created_at": "2026-12-02T17:14:00"
+  },
+  {
+    "title": "PintOS Project 1: Timer Sleep과 busy waiting",
+    "body": "원래 timer_sleep은 시간이 지날 때까지 반복문으로 계속 확인하며 yield하는 busy waiting이라 CPU를 낭비한다. 과제는 잠들 스레드를 깨울 시각과 함께 sleep 리스트에 넣고 block시킨 뒤, 매 tick마다 타이머 인터럽트 핸들러에서 깨울 시각이 된 스레드를 unblock하는 방식으로 바꾸는 것이다. 인터럽트 핸들러 안에서는 잠들 수 없으므로 짧게 처리해야 하고, 리스트 접근 중에는 인터럽트를 끄는 등 동기화에 주의한다.",
+    "author": "jungle_keywords",
+    "section": "pintos",
+    "keyword": "Timer Sleep",
+    "prereqs": [
+      "인터럽트",
+      "CPU 스케줄링"
+    ],
+    "tags": [
+      "PintOS",
+      "타이머",
+      "스레드"
+    ],
+    "comments": [],
+    "created_at": "2026-12-02T23:34:00"
+  },
+  {
+    "title": "PintOS Project 1: Priority Scheduling과 Priority Donation",
+    "body": "우선순위 스케줄링에서는 항상 가장 높은 우선순위 스레드가 실행된다. 그런데 높은 우선순위 H가 낮은 우선순위 L이 가진 락을 기다리고, 중간 우선순위 M이 L보다 먼저 실행되면 H가 무한정 밀리는 priority inversion이 생긴다. priority donation은 H가 기다리는 동안 L에게 자기 우선순위를 빌려줘서 L이 빨리 락을 풀게 한다. 여러 락에서 받는 multiple donation과 사슬처럼 이어지는 nested donation을 처리해야 하고, 락을 풀면 원래 우선순위로 돌아간다.",
+    "author": "jungle_keywords",
+    "section": "pintos",
+    "keyword": "Priority Donation",
+    "prereqs": [
+      "CPU 스케줄링",
+      "세마포어와 뮤텍스"
+    ],
+    "tags": [
+      "PintOS",
+      "우선순위",
+      "락"
+    ],
+    "comments": [],
+    "created_at": "2026-12-03T05:53:00"
+  },
+  {
+    "title": "PintOS Project 2: User Mode와 Kernel Mode",
+    "body": "CPU는 특권 수준으로 사용자 모드와 커널 모드를 구분한다. 사용자 모드에서는 특권 명령과 커널 메모리 접근이 금지되고, 시스템 콜이나 인터럽트로만 커널 모드에 들어간다. Project 2에서는 사용자 프로그램이 넘긴 포인터를 커널이 그대로 믿으면 안 된다. 사용자 영역 주소인지, 매핑된 페이지인지 확인하고 잘못된 포인터면 프로세스를 exit(-1)로 종료해야 커널이 죽지 않는다.",
+    "author": "jungle_keywords",
+    "section": "pintos",
+    "keyword": "User Mode와 Kernel Mode",
+    "prereqs": [
+      "시스템 콜"
+    ],
+    "tags": [
+      "PintOS",
+      "유저모드",
+      "커널모드"
+    ],
+    "comments": [],
+    "created_at": "2026-12-03T12:12:00"
+  },
+  {
+    "title": "키워드 글은 짧게 유지할까요, 자세히 늘릴까요?",
+    "body": "요청 게시판에 다룰 개념이 계속 올라오는데, 키워드 글을 지금처럼 한 문단으로 짧게 유지할지, 예제 코드와 그림까지 넣어 길게 쓸지 의견을 듣고 싶습니다.",
+    "author": "student06",
+    "section": "request",
+    "tags": [
+      "게시판",
+      "운영"
+    ],
+    "comments": [
+      {
+        "author": "student01",
+        "body": "짧게 유지하는 게 좋아요. 공부 경로로 여러 글을 이어서 읽으니까 한 글이 길면 끝까지 못 읽어요.",
+        "created_at": "2026-12-03T13:40:00"
+      },
+      {
+        "author": "student08",
+        "body": "저는 반대예요. 한 문단으로는 개념 이름만 알게 되고 실제로 쓸 줄은 모르게 됩니다. 예제는 꼭 있어야 해요.",
+        "created_at": "2026-12-03T14:10:00"
+      },
+      {
+        "author": "student01",
+        "body": "예제는 댓글이나 별도 글로 달면 되지 않을까요? 본문은 핵심만 두고요.",
+        "created_at": "2026-12-03T14:45:00"
+      },
+      {
+        "author": "student11",
+        "body": "중간 의견입니다. 본문은 짧게, 마지막에 '직접 해 볼 것' 한 줄만 붙이면 둘 다 만족할 것 같아요.",
+        "created_at": "2026-12-03T16:20:00"
+      },
+      {
+        "author": "student08",
+        "body": "'직접 해 볼 것' 한 줄은 좋네요. 그 정도면 동의합니다.",
+        "created_at": "2026-12-03T17:05:00"
+      }
+    ],
+    "created_at": "2026-12-03T13:00:00"
+  },
+  {
+    "title": "PintOS Project 2: Argument Passing과 x86-64 호출 규약",
+    "body": "사용자 프로그램을 실행할 때 커널은 명령줄 문자열을 공백으로 나눠 사용자 스택에 쌓아 준다. 문자열 자체를 먼저 넣고, 8바이트 정렬을 맞춘 뒤, argv 포인터 배열(끝은 NULL)과 가짜 복귀 주소를 넣는다. x86-64 호출 규약에서 첫 번째 인자는 rdi, 두 번째는 rsi 레지스터로 넘기므로 rdi에 argc, rsi에 argv 주소를 넣는다. hex_dump로 스택을 찍어 보며 확인하는 것이 디버깅에 좋다.",
+    "author": "jungle_keywords",
+    "section": "pintos",
+    "keyword": "Argument Passing",
+    "prereqs": [
+      "User Mode와 Kernel Mode",
+      "메모리 구조"
+    ],
+    "tags": [
+      "PintOS",
+      "호출규약",
+      "스택"
+    ],
+    "comments": [],
+    "created_at": "2026-12-03T18:32:00"
+  },
+  {
+    "title": "PintOS Project 3: Supplementary Page Table",
+    "body": "하드웨어 페이지 테이블에는 매핑 정보만 있어서, 페이지 폴트가 났을 때 그 페이지를 어디서 가져와야 하는지(파일, 스왑, 0으로 채우기) 알 수 없다. 보조 페이지 테이블(SPT)은 프로세스마다 가상 페이지별로 이런 추가 정보를 저장하는 자료구조로, 보통 해시 테이블로 만든다. 페이지 폴트 핸들러는 SPT에서 페이지 정보를 찾아 프레임을 할당하고 내용을 채운 뒤 페이지 테이블에 매핑한다. 프로세스가 끝나면 SPT의 자원을 모두 정리한다.",
+    "author": "jungle_keywords",
+    "section": "pintos",
+    "keyword": "Supplementary Page Table",
+    "prereqs": [
+      "페이징",
+      "Page Fault"
+    ],
+    "tags": [
+      "PintOS",
+      "가상메모리",
+      "SPT"
+    ],
+    "comments": [],
+    "created_at": "2026-12-04T00:51:00"
+  },
+  {
+    "title": "PintOS Project 3: Lazy Loading",
+    "body": "lazy loading은 실행 파일의 세그먼트를 프로그램 시작 때 전부 메모리에 올리지 않고, 해당 페이지에 처음 접근해서 페이지 폴트가 날 때 읽어 오는 방식이다. 로드 단계에서는 SPT에 \"이 페이지는 파일의 어느 위치에서 몇 바이트를 읽고 나머지는 0으로 채운다\"는 정보만 등록한다. 쓰지 않는 페이지는 아예 읽지 않으므로 시작이 빠르고 메모리를 아낀다. 스택 페이지와 익명 페이지(anonymous page)도 같은 틀로 처리한다.",
+    "author": "jungle_keywords",
+    "section": "pintos",
+    "keyword": "Lazy Loading",
+    "prereqs": [
+      "Supplementary Page Table"
+    ],
+    "tags": [
+      "PintOS",
+      "가상메모리",
+      "지연로딩"
+    ],
+    "comments": [],
+    "created_at": "2026-12-04T07:11:00"
+  },
+  {
+    "title": "Copy on Write (COW)",
+    "body": "fork는 부모의 주소 공간을 자식에게 복사해야 하는데, 전부 바로 복사하면 느리고 곧 exec하면 낭비다. COW는 처음에는 부모와 자식이 같은 물리 페이지를 읽기 전용으로 공유하고, 어느 한쪽이 쓰려고 할 때 페이지 폴트가 나면 그때 그 페이지만 복사해서 쓰기 가능하게 바꾼다. 페이지마다 공유 중인 프로세스 수를 세어 두고, 마지막 하나만 남으면 복사 없이 쓰기 권한만 준다.",
+    "author": "jungle_keywords",
+    "section": "pintos",
+    "keyword": "Copy on Write",
+    "prereqs": [
+      "Page Fault",
+      "프로세스와 스레드"
+    ],
+    "tags": [
+      "PintOS",
+      "fork",
+      "가상메모리"
+    ],
+    "comments": [],
+    "created_at": "2026-12-04T13:30:00"
+  },
+  {
+    "title": "퍼셉트론과 다층 퍼셉트론(MLP)",
+    "body": "퍼셉트론은 입력마다 가중치를 곱해 더하고 편향을 더한 값이 기준을 넘으면 1, 아니면 0을 내는 가장 단순한 뉴런 모델이다. 직선 하나로 나눌 수 있는 AND, OR는 표현하지만 XOR는 표현하지 못한다. 퍼셉트론을 여러 층으로 쌓은 MLP는 은닉층 덕분에 XOR 같은 비선형 문제도 풀 수 있다. 층 사이에 비선형 활성화 함수가 있어야 층을 쌓는 의미가 있다.",
+    "author": "jungle_keywords",
+    "section": "ai",
+    "keyword": "퍼셉트론과 MLP",
+    "prereqs": [],
+    "tags": [
+      "신경망",
+      "퍼셉트론",
+      "MLP"
+    ],
+    "comments": [],
+    "created_at": "2026-12-04T19:50:00"
+  },
+  {
+    "title": "활성화 함수: Sigmoid, ReLU, GELU",
+    "body": "활성화 함수는 뉴런의 출력에 비선형성을 준다. 비선형 함수가 없으면 층을 아무리 쌓아도 하나의 선형 변환과 같다. sigmoid는 출력을 0~1로 누르지만 입력이 크거나 작으면 기울기가 0에 가까워져 깊은 망에서 학습이 멈추는 기울기 소실이 생긴다. ReLU(max(0, x))는 계산이 싸고 기울기 소실이 적어 은닉층의 기본값이 됐다. GPT 같은 트랜스포머는 ReLU를 부드럽게 만든 GELU를 쓴다.",
+    "author": "jungle_keywords",
+    "section": "ai",
+    "keyword": "활성화 함수",
+    "prereqs": [
+      "퍼셉트론과 MLP"
+    ],
+    "tags": [
+      "신경망",
+      "활성화함수"
+    ],
+    "comments": [],
+    "created_at": "2026-12-05T02:09:00"
+  },
+  {
+    "title": "손실 함수: Softmax와 교차 엔트로피",
+    "body": "손실 함수는 모델의 예측이 정답과 얼마나 다른지를 하나의 숫자로 나타낸다. 학습은 이 값을 줄이는 방향으로 가중치를 바꾸는 과정이다. 분류 문제에서는 마지막 층 출력에 softmax를 적용해 합이 1인 확률로 바꾸고, 정답 클래스 확률의 -log를 손실로 쓰는 교차 엔트로피를 쓴다. 정답 확률이 1에 가까우면 손실이 0에 가깝고, 0에 가까우면 손실이 매우 커진다. 회귀 문제에서는 평균 제곱 오차를 주로 쓴다.",
+    "author": "jungle_keywords",
+    "section": "ai",
+    "keyword": "손실 함수",
+    "prereqs": [
+      "퍼셉트론과 MLP"
+    ],
+    "tags": [
+      "신경망",
+      "손실함수",
+      "softmax"
+    ],
+    "comments": [],
+    "created_at": "2026-12-05T08:29:00"
+  },
+  {
+    "title": "OAuth2 로그인 흐름 다뤄주세요",
+    "body": "프로젝트에서 소셜 로그인을 붙이려는데 authorization code, access token, refresh token이 어떤 순서로 오가는지 헷갈립니다. 프로젝트 공통 섹션에 정리해 주세요.",
+    "author": "student10",
+    "section": "request",
+    "tags": [
+      "보안",
+      "OAuth2",
+      "웹"
+    ],
+    "comments": [
+      {
+        "author": "student05",
+        "body": "쿠키와 웹 스토리지 글 다음 순서로 읽으면 좋겠네요. 토큰을 어디 저장하는지도 같이요.",
+        "created_at": "2026-12-05T13:00:00"
+      }
+    ],
+    "created_at": "2026-12-05T11:30:00"
+  },
+  {
+    "title": "오차역전파법과 최적화(SGD, Adam)",
+    "body": "오차역전파는 손실을 각 가중치로 미분한 기울기를 출력층에서 입력층 방향으로 연쇄 법칙을 써서 효율적으로 계산하는 방법이다. 계산한 기울기 반대 방향으로 가중치를 조금씩 옮기는 것이 경사 하강법이고, 데이터 일부(미니배치)로 기울기를 구하는 것이 SGD다. Adam은 기울기의 이동 평균과 크기를 함께 써서 가중치마다 학습률을 자동 조절해 보통 더 빠르게 수렴한다. 과적합을 막기 위해 학습 중 일부 뉴런을 무작위로 끄는 dropout을 쓴다.",
+    "author": "jungle_keywords",
+    "section": "ai",
+    "keyword": "오차역전파",
+    "prereqs": [
+      "활성화 함수",
+      "손실 함수"
+    ],
+    "tags": [
+      "신경망",
+      "역전파",
+      "최적화"
+    ],
+    "comments": [],
+    "created_at": "2026-12-05T14:48:00"
+  },
+  {
+    "title": "토큰화(Tokenizing)와 BPE",
+    "body": "LLM은 글자를 바로 읽지 못하고, 텍스트를 토큰이라는 조각으로 나눈 뒤 각 토큰을 정수 ID로 바꿔 입력받는다. 단어 단위로 자르면 처음 보는 단어를 처리하지 못하고, 글자 단위로 자르면 시퀀스가 너무 길어진다. BPE(Byte Pair Encoding)는 가장 자주 붙어 나오는 문자 쌍을 반복해서 하나로 합쳐 어휘를 만든다. 그래서 자주 쓰는 단어는 토큰 하나, 드문 단어는 여러 조각으로 나뉜다. 한국어는 영어보다 같은 내용에 토큰이 더 많이 드는 경우가 많다.",
+    "author": "jungle_keywords",
+    "section": "ai",
+    "keyword": "토큰화와 BPE",
+    "prereqs": [],
+    "tags": [
+      "LLM",
+      "토큰",
+      "BPE"
+    ],
+    "comments": [],
+    "created_at": "2026-12-05T21:08:00"
+  },
+  {
+    "title": "임베딩 (Embedding)",
+    "body": "임베딩은 토큰이나 문장을 수백~수천 차원의 실수 벡터로 바꾼 것이다. 학습을 거치면 의미가 비슷한 것끼리 벡터 공간에서 가깝게 놓인다. 모델 안에서는 토큰 ID를 임베딩 행렬에서 찾아 벡터로 바꾸고, 위치 정보를 더해 다음 층에 넣는다. 문장 임베딩 모델은 문장 전체를 벡터 하나로 만들어 주며, 두 벡터의 cosine 유사도로 의미가 얼마나 비슷한지 잰다. RAG의 검색 단계가 이 원리를 쓴다.",
+    "author": "jungle_keywords",
+    "section": "ai",
+    "keyword": "임베딩",
+    "prereqs": [
+      "토큰화와 BPE"
+    ],
+    "tags": [
+      "LLM",
+      "임베딩",
+      "벡터"
+    ],
+    "comments": [],
+    "created_at": "2026-12-06T03:27:00"
+  },
+  {
+    "title": "Self-Attention과 Multi-head Attention",
+    "body": "self-attention은 문장 안의 각 토큰이 다른 모든 토큰을 얼마나 참고할지 계산해, 문맥이 반영된 새 벡터를 만든다. 각 토큰 벡터에서 Query, Key, Value를 만들고, Query와 Key의 내적을 softmax해 가중치를 구한 뒤 Value를 가중합한다. GPT 같은 생성 모델은 미래 토큰을 보지 못하게 가리는 causal attention을 쓴다. multi-head attention은 이 계산을 여러 개 병렬로 해서 서로 다른 관계(문법, 의미 등)를 동시에 잡는다.",
+    "author": "jungle_keywords",
+    "section": "ai",
+    "keyword": "Self-Attention",
+    "prereqs": [
+      "임베딩"
+    ],
+    "tags": [
+      "LLM",
+      "어텐션",
+      "트랜스포머"
+    ],
+    "comments": [],
+    "created_at": "2026-12-06T09:47:00"
+  },
+  {
+    "title": "I/O 멀티플렉싱(select, epoll)도 부탁드려요",
+    "body": "웹 서버 과제에서 클라이언트가 많아지면 스레드를 계속 만들 수 없다는 얘기를 들었습니다. select, poll, epoll이 어떻게 다르고 왜 epoll이 빠른지 정리해 주시면 좋겠습니다.",
+    "author": "student09",
+    "section": "request",
+    "tags": [
+      "네트워크",
+      "I/O",
+      "epoll"
+    ],
+    "comments": [
+      {
+        "author": "student04",
+        "body": "동기와 비동기 I/O 글이랑 BSD 소켓 글을 선행으로 두면 딱일 것 같아요.",
+        "created_at": "2026-12-06T17:20:00"
+      },
+      {
+        "author": "student12",
+        "body": "level-triggered와 edge-triggered 차이도 넣어 주세요.",
+        "created_at": "2026-12-06T19:00:00"
+      }
+    ],
+    "created_at": "2026-12-06T16:00:00"
+  },
+  {
+    "title": "트랜스포머와 GPT 구조",
+    "body": "트랜스포머 블록은 multi-head attention과 피드포워드 신경망(MLP)을 차례로 쌓고, 각 부분에 shortcut 연결(입력을 출력에 더하기)과 layer normalization을 붙인 구조다. shortcut 연결은 깊은 망에서도 기울기가 잘 전달되게 한다. GPT는 트랜스포머의 디코더 블록만 여러 층 쌓고, 앞 토큰들을 보고 다음 토큰을 예측하도록 학습한 모델이다. 생성할 때는 다음 토큰 확률에서 하나를 고르는데, 온도를 낮추면 확률 높은 토큰 위주로, top-k 샘플링은 상위 k개 안에서만 고른다.",
+    "author": "jungle_keywords",
+    "section": "ai",
+    "keyword": "트랜스포머와 GPT",
+    "prereqs": [
+      "Self-Attention",
+      "퍼셉트론과 MLP"
+    ],
+    "tags": [
+      "LLM",
+      "트랜스포머",
+      "GPT"
+    ],
+    "comments": [],
+    "created_at": "2026-12-06T16:06:00"
+  },
+  {
+    "title": "RAG (Retrieval-Augmented Generation)",
+    "body": "RAG는 LLM이 답하기 전에 관련 문서를 검색해 프롬프트에 넣어 주는 방식이다. 문서를 chunk로 나누고 각 chunk의 임베딩을 저장해 두었다가, 질문이 오면 질문 임베딩과 가장 비슷한 chunk top-k를 찾아 context로 넣는다. 모델이 학습하지 않은 최신·내부 자료로 답할 수 있고, 근거 문서를 출처로 보여 줄 수 있다. 검색 점수가 낮으면 근거가 부족하다고 답하게 해야 지어내기를 줄인다.",
+    "author": "jungle_keywords",
+    "section": "ai",
+    "keyword": "RAG",
+    "prereqs": [
+      "임베딩"
+    ],
+    "tags": [
+      "RAG",
+      "LLM",
+      "검색"
+    ],
+    "comments": [
+      {
+        "author": "student01",
+        "body": "chunk size는 500자에 overlap 100자로 시작해서 검색 결과를 보며 조정하는 게 좋았어요.",
+        "created_at": "2026-12-07T02:25:00"
+      },
+      {
+        "author": "student09",
+        "body": "검색 점수 임계값은 관련 있는 질문과 없는 질문 몇 개로 점수를 찍어 보고 정했습니다.",
+        "created_at": "2026-12-07T05:25:00"
+      }
+    ],
+    "created_at": "2026-12-06T22:25:00"
+  },
+  {
+    "title": "MCP (Model Context Protocol)",
+    "body": "MCP는 LLM 애플리케이션이 외부 도구와 데이터에 접근하는 방식을 표준화한 프로토콜이다. MCP 서버는 tool(함수), resource(데이터), prompt를 노출하고, 클라이언트는 list_tools로 목록과 입력 스키마를 받은 뒤 call_tool로 호출한다. 통신은 stdio나 HTTP로 한다. 서버를 한 번 만들면 MCP를 지원하는 여러 클라이언트에서 같은 tool을 쓸 수 있다. tool은 입력을 검증하고, 실패하면 예외 대신 읽을 수 있는 오류 결과를 돌려주는 것이 좋다.",
+    "author": "jungle_keywords",
+    "section": "ai",
+    "keyword": "MCP",
+    "prereqs": [],
+    "tags": [
+      "MCP",
+      "LLM",
+      "tool"
+    ],
+    "comments": [],
+    "created_at": "2026-12-07T04:45:00"
+  },
+  {
+    "title": "AI Agent",
+    "body": "AI Agent는 LLM이 목표를 이루기 위해 스스로 tool을 골라 호출하고, 결과를 보고 다음 행동을 정하는 반복 구조다. 기본 루프는 \"모델 호출 → tool 호출 요청이 있으면 실행 → 결과를 대화에 추가 → 다시 모델 호출\"이고, tool 요청이 없으면 최종 답변으로 끝낸다. 같은 호출이 반복되거나 끝나지 않는 경우를 막기 위해 최대 반복 횟수와 중복 호출 차단이 필요하고, tool 실패도 결과로 모델에 알려서 다른 방법을 찾게 한다.",
+    "author": "jungle_keywords",
+    "section": "ai",
+    "keyword": "AI Agent",
+    "prereqs": [
+      "MCP",
+      "RAG"
+    ],
+    "tags": [
+      "Agent",
+      "LLM",
+      "tool"
+    ],
+    "comments": [],
+    "created_at": "2026-12-07T11:04:00"
+  },
+  {
+    "title": "관계형 DB와 NoSQL",
+    "body": "관계형 DB(MySQL, PostgreSQL)는 데이터를 미리 정한 스키마의 테이블에 저장하고, SQL과 JOIN으로 여러 테이블을 엮어 조회하며, 트랜잭션(ACID)으로 일관성을 강하게 보장한다. NoSQL은 문서(MongoDB), 키-값(Redis), 컬럼, 그래프 등 다양한 모델을 쓰며 스키마가 유연하고 수평 확장이 쉽다. MongoDB는 JSON과 비슷한 문서를 저장해서 게시글과 댓글처럼 함께 읽는 데이터를 한 문서에 넣기 좋다.",
+    "author": "jungle_keywords",
+    "section": "db",
+    "keyword": "관계형 DB와 NoSQL",
+    "prereqs": [],
+    "tags": [
+      "DB",
+      "RDB",
+      "NoSQL"
+    ],
+    "comments": [],
+    "created_at": "2026-12-07T17:24:00"
+  },
+  {
+    "title": "Dropout이랑 과적합 따로 다뤄주세요",
+    "body": "오차역전파 글에 dropout이 한 줄 나오는데, 과적합이 무엇이고 dropout이 왜 그걸 막는지 따로 글이 있으면 좋겠습니다. 학습할 때와 추론할 때 동작이 다르다는 부분도요.",
+    "author": "student12",
+    "section": "request",
+    "tags": [
+      "AI",
+      "신경망",
+      "과적합"
+    ],
+    "comments": [],
+    "created_at": "2026-12-07T21:00:00"
+  },
+  {
+    "title": "B-Tree와 B+Tree",
+    "body": "B-Tree는 노드 하나에 키를 여러 개 넣는 균형 탐색 트리다. 디스크는 한 번 읽을 때 블록 단위로 읽으므로, 노드를 블록 크기에 맞추면 트리 높이가 낮아져 디스크 접근 횟수가 줄어든다. B+Tree는 실제 데이터(또는 레코드 위치)를 리프 노드에만 두고, 리프끼리 연결 리스트로 이어 둔다. 내부 노드에 키를 더 많이 넣을 수 있어 높이가 더 낮고, 범위 검색은 리프를 따라가기만 하면 된다. 대부분의 DB 인덱스가 B+Tree다.",
+    "author": "jungle_keywords",
+    "section": "db",
+    "keyword": "B-Tree와 B+Tree",
+    "prereqs": [
+      "균형 이진 탐색 트리"
+    ],
+    "tags": [
+      "DB",
+      "BTree",
+      "자료구조"
+    ],
+    "comments": [],
+    "created_at": "2026-12-07T23:43:00"
+  },
+  {
+    "title": "DB 인덱스",
+    "body": "인덱스는 특정 컬럼 값으로 레코드를 빨리 찾기 위한 별도 자료구조로, 보통 B+Tree다. 인덱스가 없으면 전체를 훑는 full scan이 필요하지만, 있으면 O(log n)에 찾는다. 대신 쓰기(삽입, 수정, 삭제)할 때마다 인덱스도 갱신해야 해서 느려지고 저장 공간도 더 든다. WHERE, ORDER BY, JOIN에 자주 쓰는 컬럼에 만들고, 값의 종류가 적은 컬럼(성별 등)은 효과가 적다. 여러 컬럼을 묶은 복합 인덱스는 컬럼 순서가 중요하다.",
+    "author": "jungle_keywords",
+    "section": "db",
+    "keyword": "DB 인덱스",
+    "prereqs": [
+      "B-Tree와 B+Tree",
+      "관계형 DB와 NoSQL"
+    ],
+    "tags": [
+      "DB",
+      "인덱스"
+    ],
+    "comments": [],
+    "created_at": "2026-12-08T06:03:00"
+  },
+  {
+    "title": "트라이(Trie) 자료구조 다뤄주세요",
+    "body": "문자열 검색 문제에서 트라이를 쓰라는 풀이를 봤는데 키워드 목록에는 없더라고요. 해시 테이블과 비교해서 언제 트라이가 유리한지 궁금합니다.",
+    "author": "student07",
+    "section": "request",
+    "tags": [
+      "알고리즘",
+      "자료구조",
+      "문자열"
+    ],
+    "comments": [
+      {
+        "author": "student03",
+        "body": "자동 완성 기능 만들 때 쓰는 그거죠? 저도 궁금했어요.",
+        "created_at": "2026-12-08T11:00:00"
+      }
+    ],
+    "created_at": "2026-12-08T10:20:00"
+  },
+  {
+    "title": "동기/비동기, 블로킹/논블로킹 I/O",
+    "body": "블로킹/논블로킹은 호출한 함수가 작업이 끝날 때까지 돌아오지 않는지(블로킹), 바로 돌아오는지(논블로킹)의 차이다. 동기/비동기는 작업 완료를 호출한 쪽이 직접 확인하는지(동기), 완료되면 콜백이나 이벤트로 알림을 받는지(비동기)의 차이다. C에서 read는 기본이 블로킹이고, 소켓을 논블로킹으로 설정하면 데이터가 없을 때 바로 EAGAIN을 돌려준다. 여러 연결을 스레드 하나로 처리하려면 논블로킹 I/O와 epoll 같은 이벤트 통지를 함께 쓴다.",
+    "author": "jungle_keywords",
+    "section": "common",
+    "keyword": "동기와 비동기 I/O",
+    "prereqs": [
+      "시스템 콜"
+    ],
+    "tags": [
+      "I/O",
+      "비동기"
+    ],
+    "comments": [],
+    "created_at": "2026-12-08T12:22:00"
+  },
+  {
+    "title": "JavaScript 이벤트 루프와 async/await",
+    "body": "JavaScript는 메인 스레드 하나로 코드를 실행하지만, 네트워크나 타이머 같은 I/O는 브라우저(또는 Node)에 맡기고 완료되면 콜백을 작업 큐에 넣는다. 이벤트 루프는 콜 스택이 비면 큐에서 콜백을 꺼내 실행한다. 콜백을 중첩하면 콜백 지옥이 생겨서 Promise가 나왔고, async/await는 Promise를 동기 코드처럼 읽히게 써 주는 문법이다. CPU를 오래 쓰는 계산은 메인 스레드를 막으므로 Web Worker로 별도 스레드에서 돌린다.",
+    "author": "jungle_keywords",
+    "section": "common",
+    "keyword": "JS 이벤트 루프와 async/await",
+    "prereqs": [
+      "동기와 비동기 I/O"
+    ],
+    "tags": [
+      "JavaScript",
+      "비동기",
+      "이벤트루프"
+    ],
+    "comments": [],
+    "created_at": "2026-12-08T18:42:00"
+  },
+  {
+    "title": "암호 기초: 대칭키, 공개키, 해시",
+    "body": "대칭키 암호(AES)는 암호화와 복호화에 같은 키를 써서 빠르지만, 키를 안전하게 나누는 문제가 있다. 공개키 암호(RSA, ECC)는 공개키로 암호화하고 개인키로만 복호화할 수 있어 키 교환 문제를 풀지만 느리다. 반대로 개인키로 서명하면 공개키로 누가 서명했는지 검증할 수 있다. 해시(SHA-256)는 임의 길이 입력을 고정 길이 값으로 바꾸는 단방향 함수로, 무결성 확인에 쓴다. 비밀번호 저장에는 bcrypt처럼 일부러 느린 해시와 salt를 쓴다.",
+    "author": "jungle_keywords",
+    "section": "common",
+    "keyword": "암호 기초",
+    "prereqs": [],
+    "tags": [
+      "보안",
+      "암호"
+    ],
+    "comments": [],
+    "created_at": "2026-12-09T01:01:00"
+  },
+  {
+    "title": "HTTPS와 TLS",
+    "body": "HTTPS는 HTTP를 TLS로 암호화한 것이다. TLS handshake에서 서버는 인증서를 보내고, 클라이언트는 인증서가 신뢰하는 인증 기관(CA)의 서명을 받았는지 검증한다. 그다음 공개키 방식으로 대칭키를 안전하게 합의하고, 실제 데이터는 빠른 대칭키로 암호화한다. Let's Encrypt로 무료 인증서를 받을 수 있다. HTTPS 페이지에서 HTTP 자원을 불러오면 mixed content로 차단되거나 경고가 뜬다.",
+    "author": "jungle_keywords",
+    "section": "common",
+    "keyword": "HTTPS와 TLS",
+    "prereqs": [
+      "암호 기초",
+      "HTTP와 메서드"
+    ],
+    "tags": [
+      "보안",
+      "HTTPS",
+      "TLS"
+    ],
+    "comments": [],
+    "created_at": "2026-12-09T07:21:00"
+  },
+  {
+    "title": "CPU vs GPU 차이 정리 부탁드립니다",
+    "body": "AI 섹션을 읽다 보니 왜 신경망 학습에 GPU를 쓰는지 궁금해졌습니다. CPU와 GPU의 코어 구조 차이, 행렬 곱이 GPU에서 빠른 이유를 다뤄 주세요.",
+    "author": "student02",
+    "section": "request",
+    "tags": [
+      "CS기초",
+      "GPU",
+      "AI"
+    ],
+    "comments": [
+      {
+        "author": "student05",
+        "body": "퍼셉트론과 MLP 글 다음에 읽으면 연결이 잘 될 것 같아요.",
+        "created_at": "2026-12-09T10:30:00"
+      },
+      {
+        "author": "student11",
+        "body": "메모리 대역폭 얘기도 들어가면 좋겠습니다.",
+        "created_at": "2026-12-09T12:15:00"
+      },
+      {
+        "author": "student09",
+        "body": "+1 이거 보고 싶어요.",
+        "created_at": "2026-12-09T14:00:00"
+      },
+      {
+        "author": "student02",
+        "body": "댓글 내용까지 반영해서 요청 정리해 두겠습니다.",
+        "created_at": "2026-12-09T15:20:00"
+      }
+    ],
+    "created_at": "2026-12-09T09:50:00"
+  },
+  {
+    "title": "XSS와 CORS",
+    "body": "XSS는 공격자가 넣은 스크립트가 다른 사용자의 브라우저에서 실행되는 공격이다. 게시글 내용을 innerHTML로 그대로 넣으면 <script>나 onerror 속성이 실행될 수 있으므로, 사용자 입력은 textContent로 넣거나 이스케이프해야 한다. CORS는 브라우저가 다른 출처(origin: 프로토콜+호스트+포트)로 보내는 요청을 서버가 Access-Control-Allow-Origin 헤더로 허용해 주는 규칙이다. 브라우저의 동일 출처 정책을 서버가 허락한 범위에서만 풀어 준다.",
+    "author": "jungle_keywords",
+    "section": "common",
+    "keyword": "XSS와 CORS",
+    "prereqs": [
+      "HTTP와 메서드"
+    ],
+    "tags": [
+      "보안",
+      "XSS",
+      "CORS"
+    ],
+    "comments": [],
+    "created_at": "2026-12-09T13:40:00"
+  },
+  {
+    "title": "Cookie, localStorage, sessionStorage",
+    "body": "쿠키는 서버가 Set-Cookie로 저장시키고 브라우저가 같은 도메인 요청마다 자동으로 실어 보내는 작은 데이터로, 로그인 세션에 주로 쓴다. HttpOnly를 붙이면 JS에서 읽을 수 없어 XSS로 탈취하기 어렵고, SameSite 속성은 다른 사이트에서 오는 요청에 쿠키를 보낼지 정해 CSRF를 막는다. localStorage는 JS로만 읽고 쓰는 저장소로 브라우저를 닫아도 남고, sessionStorage는 탭을 닫으면 사라진다. 둘 다 요청에 자동으로 실리지 않는다.",
+    "author": "jungle_keywords",
+    "section": "common",
+    "keyword": "쿠키와 웹 스토리지",
+    "prereqs": [
+      "HTTP와 메서드"
+    ],
+    "tags": [
+      "웹",
+      "쿠키",
+      "보안"
+    ],
+    "comments": [],
+    "created_at": "2026-12-09T20:00:00"
+  }
+]

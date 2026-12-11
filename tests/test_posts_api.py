@@ -1,5 +1,5 @@
 def make_post(client, **overrides):
-    payload = {"title": "제목", "body": "본문", "author": "s1", "tags": "OS, 스레드"}
+    payload = {"title": "제목", "body": "본문", "author": "s1", "tags": "OS, 스레드", "section": "os"}
     payload.update(overrides)
     return client.post("/api/posts", json=payload)
 
@@ -67,6 +67,54 @@ def test_length_limits(client):
     pid = make_post(client).json()["id"]
     assert client.post(f"/api/posts/{pid}/comments", json={"body": "c" * 2001}).status_code == 400
     assert client.post(f"/api/posts/{pid}/comments", json={"body": "   "}).status_code == 400
+
+
+SECTION_IDS = ["cs", "algo", "malloc", "network", "os", "pintos", "ai", "db", "common", "request"]
+
+
+def test_section_saved_and_returned(client):
+    pid = make_post(client, section="request").json()["id"]
+    assert client.get(f"/api/posts/{pid}").json()["section"] == "request"
+    assert client.get("/api/posts").json()[0]["section"] == "request"
+
+
+def test_section_required(client):
+    r = client.post("/api/posts", json={"title": "제목", "body": "본문"})
+    assert r.status_code == 400 and r.json()["error"]["code"] == "INVALID_INPUT"
+
+
+def test_unknown_section_is_400(client):
+    r = make_post(client, section="kubernetes")
+    assert r.status_code == 400 and r.json()["error"]["code"] == "INVALID_INPUT"
+
+
+def test_list_filter_by_section(client):
+    make_post(client, title="OS 글", section="os")
+    make_post(client, title="요청 글", section="request")
+    items = client.get("/api/posts?section=request").json()
+    assert [p["title"] for p in items] == ["요청 글"]
+    assert len(client.get("/api/posts").json()) == 2
+
+
+def test_list_filter_unknown_section_is_400(client):
+    r = client.get("/api/posts?section=nope")
+    assert r.status_code == 400 and r.json()["error"]["code"] == "INVALID_INPUT"
+
+
+def test_sections_with_counts(client):
+    make_post(client, section="os")
+    make_post(client, section="os")
+    make_post(client, section="ai")
+    sections = client.get("/api/sections").json()
+    assert [s["id"] for s in sections] == SECTION_IDS
+    assert all(s["name"] for s in sections)
+    counts = {s["id"]: s["count"] for s in sections}
+    assert counts["os"] == 2 and counts["ai"] == 1 and counts["db"] == 0
+
+
+def test_sections_constant_matches_seed_checker():
+    from db import SECTIONS
+    assert list(SECTIONS) == SECTION_IDS
 
 
 def test_normalize_tags():

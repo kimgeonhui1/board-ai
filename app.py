@@ -13,7 +13,7 @@ app = FastAPI()
 # load_dotenv()가 읽어서 os.getenv()로 꺼낼 수 있게 함. db 함수가 쓰기 전에 실행해야 함
 load_dotenv() 
 
-from db import get_db, now_iso, to_object_id, serialize_post, normalize_tags     # db 함수 가져오기
+from db import get_db, now_iso, to_object_id, serialize_post, normalize_tags, SECTIONS     # db 함수 및 섹션 가져오기
 
 # 오류 헬퍼 함수
 # 오류 응답을 {"error": {"code", "message"}}모양으로 만들어 클라이언트에 돌려줌
@@ -36,9 +36,16 @@ on_post_changed = lambda post: None
 
 # 목록 API
 @app.get("/api/posts")
-def get_post_list():
-    # 전체 글을 최신순(created_at 내림차순)으로 조회
-    posts = get_db().posts.find().sort([("created_at", -1), ("_id", -1)])
+def get_post_list(section: str | None = None):
+
+    # 해당 섹션이 존재하지 않는다면 error 발생
+    if section is not None and section not in SECTIONS: return error("INVALID_INPUT", "해당 섹션이 존재하지 않습니다", 400)
+
+    # 전체 글을 최신순(created_at 내림차순)으로 조회. section이 있으면 해당 섹션에 해당하는 글만 가져옴
+    query = {}
+    if section is not None:
+        query = {"section": section}
+    posts = get_db().posts.find(query).sort([("created_at", -1), ("_id", -1)])
 
     # 각 글을 API 응답 형식으로 변환. 목록용이라 본문·댓글은 빼고 댓글 수만 넣음
     post_list = []
@@ -67,6 +74,7 @@ class PostIn(BaseModel):
     body : str
     author : str = ""
     tags : list[str] | str | None = None
+    section : str
 
 # 게시글 작성 함수
 @app.post("/api/posts", status_code = 201)
@@ -75,10 +83,13 @@ def create_post(data:PostIn):
     title = data.title.strip()
     body = data.body.strip()
     author = data.author.strip() or "anonymous"   # 비었으면 "익명"
+    section = data.section.strip()
 
     # 입력 검증: 빈 값·길이 초과면 400
     if not title or not body:       
         return error("INVALID_INPUT", "제목과 본문을 작성하세요", 400)
+    if section not in SECTIONS:
+        return error("INVALID_INPUT", "섹션이 올바르지 않습니다", 400)
     if len(title) > 200:
         return error("INVALID_INPUT", "제목은 200자 이하로 작성하세요", 400)
     if len(body) > 5000:
@@ -88,7 +99,7 @@ def create_post(data:PostIn):
 
     # 게시 글 생성
     post = {"title": title, "body": body, "author" : author,  
-    "tags":normalize_tags(data.tags or []), "comments": [], "created_at" : now_iso()}
+    "tags":normalize_tags(data.tags or []), "comments": [], "created_at" : now_iso(), "section" : section}
      
     # 생성한 게시 글을 db에 넣기
     get_db().posts.insert_one(post)
@@ -136,6 +147,18 @@ def create_comment(post_id, data: CommentIn):
 
     # MongoDB 문서를 API 응답용 dictionary 바꾸고 return
     return serialize_post(post)
+
+# 섹션 목록과 섹션별 글 수를 돌려주는 함수
+@app.get("/api/sections")
+def get_sections():
+    section_info = []
+
+    for id, name in SECTIONS.items():
+        count = get_db().posts.count_documents({"section":id})
+        post_info = {"id":id, "name":name, "count":count}
+        section_info.append(post_info)
+
+    return section_info
 
 # 정적 파일 연결
 app.mount("/", StaticFiles(directory = "static", html = True), name = "static")
