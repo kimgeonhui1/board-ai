@@ -129,6 +129,21 @@ async function renderSection(sectionId){
         tabs.append(link);
     }
 
+    // 다뤄주세요 섹션이면 제목 줄 오른쪽에 "요청 글쓰기" 버튼
+    // 제목(h1)과 버튼을 div.section-head 하나로 묶어서 CSS가 양쪽 끝으로 벌린다.
+    // 글쓰기 화면이 ?section=request 를 읽어서 섹션을 미리 골라 둔다.
+    if (sectionId === "request") {
+        const title = document.querySelector("#section-title");
+        const head = document.createElement("div");
+        head.classList.add("section-head");
+        title.before(head);            // 제목 바로 앞에 빈 div를 끼우고
+        head.append(title);            // 제목을 그 안으로 옮김
+
+        const writeLink = makeLink("/write.html?section=request", "요청 글쓰기");
+        writeLink.classList.add("write-btn");   // 모양은 style.css의 .write-btn
+        head.append(writeLink);
+    }
+
     // 글 목록 요청을 보내고 응답 객체를 변수 res에 담기
     const res = await fetch("/api/posts?section=" + sectionId);
 

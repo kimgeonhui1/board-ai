@@ -11,7 +11,13 @@ async function loadSections(){
 
         select.append(option);
     }
+
+    // 주소에 ?section=request 같은 값이 있으면 그 섹션을 미리 골라 둔다.
+    // <select>의 .value에 option의 value를 넣으면 그 항목이 선택된다.
+    const wanted = new URLSearchParams(location.search).get("section");
+    if (wanted) select.value = wanted;
 }
+
 
 const form = document.querySelector("#post-form");
 form.addEventListener("submit", async (e) => { e.preventDefault(); 
