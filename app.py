@@ -38,7 +38,7 @@ on_post_changed = lambda post: None
 @app.get("/api/posts")
 def get_post_list():
     # 전체 글을 최신순(created_at 내림차순)으로 조회
-    posts = get_db().posts.find().sort("created_at", -1)
+    posts = get_db().posts.find().sort([("created_at", -1), ("_id", -1)])
 
     # 각 글을 API 응답 형식으로 변환. 목록용이라 본문·댓글은 빼고 댓글 수만 넣음
     post_list = []
