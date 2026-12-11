@@ -37,7 +37,7 @@
 ## 3. 제약
 
 - 기간: Day 1~5 (과제 일정표 기준)
-- 스택(사용자 결정): Flask, MongoDB(로컬, 이미 설치됨), HTML/CSS/JS + fetch, OpenAI API, numpy로 직접 구현한 벡터 검색
+- 스택(사용자 결정): FastAPI(2026-12-11 Flask에서 변경, 학습 목적), MongoDB(로컬, 이미 설치됨), HTML/CSS/JS + fetch, OpenAI API, numpy로 직접 구현한 벡터 검색
 - UI 다듬기는 `impeccable` 스킬 사용 (Day 1 디자인 토큰, Day 5 마감 다듬기)
 - 개인 GitHub 리포(kimgeonhui1/board-ai, private)에서 시작, 팀 리포 발표 후 개인 브랜치로 push. 팀 리포 main에는 push하지 않는다.
 - 프로젝트는 리포 루트에 둔다(Claude 판단). 팀이 개인 폴더 구조를 정하면 Day 2 이전에 옮긴다.
@@ -74,7 +74,7 @@ numpy cosine 직접 구현(사용자 결정). 과제 명세의 "단순 벡터 �
 
 ```
 board-ai/
-  app.py              # Flask 라우트, 정적 파일 서빙
+  app.py              # FastAPI 라우트, 정적 파일 서빙
   db.py               # pymongo 연결, 컬렉션 접근
   llm.py              # OpenAI chat/embedding 호출 래퍼
   rag.py              # 문서화, chunk, 인덱싱, top-k, 답변 생성
@@ -208,11 +208,11 @@ board-ai/
 
 Claude 생성 (사용자는 읽고 이해):
 - tool 6개의 본문(DB 조회, LLM 호출 부분), Agent의 분류 프롬프트와 최종 응답 조립
-- Flask CRUD, DB 연결, LLM 래퍼, embedding 저장, 정적 화면, seed 데이터, MCP 서버 래핑, 스크립트, README 초안
+- FastAPI CRUD, DB 연결, LLM 래퍼, embedding 저장, 정적 화면, seed 데이터, MCP 서버 래핑, 스크립트, README 초안
 
 계획 문서에는 사용자 작성 단계를 별도 단계로 두고, 그 단계에서 Claude는 코드를 쓰지 않는다.
 
-**2026-12-10 변경 (사용자 결정):** 직접 작성 범위를 AI 영역 Python 코드 전체(`llm.py`, `rag.py`, `tools.py`, `mcp_server.py`, `agent.py`, MCP 클라이언트 테스트)로 넓힌다. Claude는 Flask CRUD, 화면, seed 데이터, AI 라우트 연결, 테스트 코드, README 초안을 맡는다.
+**2026-12-10 변경 (사용자 결정):** 직접 작성 범위를 AI 영역 Python 코드 전체(`llm.py`, `rag.py`, `tools.py`, `mcp_server.py`, `agent.py`, MCP 클라이언트 테스트)로 넓힌다. Claude는 CRUD API, 화면, seed 데이터, AI 라우트 연결, 테스트 코드, README 초안을 맡는다.
 
 ## 7. 테스트
 
@@ -231,7 +231,7 @@ Claude 생성 (사용자는 읽고 이해):
 
 | Day | 목표 |
 |---|---|
-| 1 | Flask + MongoDB CRUD API, 4개 화면, seed 데이터, impeccable로 디자인 토큰 |
+| 1 | FastAPI + MongoDB CRUD API, 4개 화면, seed 데이터, impeccable로 디자인 토큰 |
 | 2 | LLM 래퍼, 문서화와 chunk(직접), embedding 인덱싱 |
 | 3 | top-k 검색과 근거 판정(직접), `/api/rag/ask`, AI 도우미 화면 연결 |
 | 4 | 검증과 공통 래퍼(직접), tool 본문 6개, MCP 서버, 클라이언트 테스트 스크립트, AI 요약 버튼 |
