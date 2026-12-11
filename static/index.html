@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang = "ko">
+
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <title>Study_CS</title>
+
+        <link rel = "stylesheet" href = "/css/style.css">
+        <link rel = "stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+
+    </head>
+
+    <body>
+
+        <nav>
+            <a href="/">사이트명</a>
+            <a href="/?section=request">다뤄주세요</a>
+            <a href="/write.html">글쓰기</a>
+            <a href="/assistant.html">AI 도우미</a>
+        </nav>
+
+        <section id = "home">
+            <h1>모르는 개념을 물어보면 먼저 읽을 글부터 순서대로 알려 줘요</h1>
+
+            <form action="/assistant.html">
+                <label for="q">질문</label>
+                <input id="q" name="q" required placeholder="문맥 교환이 왜 비싼지 모르겠어">           
+                <button>물어보기</button>
+
+            </form>
+
+            <div id = "section-index">
+
+            </div>
+            <p>
+                찾는 개념이 없나요?
+                <a href="/?section=request">다뤄주세요에 요청하기</a>
+            </p>
+
+        </section>
+
+        <section id = "section-view" hidden>    <!-- hidden은 숨겨두기 -->
+            <h1 id="section-title">섹션 제목</h1>
+
+            <div id = "sections">
+
+            </div>
+
+            <ul id ="post-list">
+
+            </ul>
+        </section>
+
+
+        <script src = "/js/index.js">
+
+
+        </script>
+
+    </body>
+
+</html>
