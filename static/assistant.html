@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang = "ko">
+
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <title>AI 도우미</title>
+
+        <link rel = "stylesheet" href = "/css/style.css">
+        <link rel = "stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+
+    </head>
+
+    <body>
+
+        <nav>
+            <a href="/">사이트명</a>
+            <a href="/?section=request">다뤄주세요</a>
+            <a href="/write.html">글쓰기</a>
+            <a href="/assistant.html">AI 도우미</a>
+        </nav>
+
+        <main>
+            <h1>AI 도우미</h1>
+
+            <form action="/assistant.html">
+                
+                <label for="q">질문</label>
+                <input id="q" name="q" required placeholder="문맥 교환이 왜 비싼지 모르겠어">           
+                <button>물어보기</button>
+
+            </form>
+
+            <p id = "status"></p>
+
+            <div id = "answer"></div>
+
+            <h2>공부 경로</h2>
+            <ol id = "study-path"></ol>
+
+            <h2>참고 게시글</h2>
+            <ul id = "sources"></ul>
+
+            <h2>사용한 tool</h2>
+            <p id = "tools"></p>
+
+
+        </main>
+
+
+        <script src = "/js/assistant.js">
+
+
+        </script>
+
+    </body>
+
+</html>
