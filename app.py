@@ -36,7 +36,7 @@ on_post_changed = lambda post: None
 
 # 목록 API
 @app.get("/api/posts")
-def get_post_list(section: str | None = None):
+async def get_post_list(section: str | None = None):
 
     # 해당 섹션이 존재하지 않는다면 error 발생
     if section is not None and section not in SECTIONS: return error("INVALID_INPUT", "해당 섹션이 존재하지 않습니다", 400)
@@ -49,20 +49,20 @@ def get_post_list(section: str | None = None):
 
     # 각 글을 API 응답 형식으로 변환. 목록용이라 본문·댓글은 빼고 댓글 수만 넣음
     post_list = []
-    for post in posts:
+    async for post in posts:
         post_list.append(serialize_post(post, with_body=False))
 
     return post_list
 
 # 상세 조회 함수
 @app.get("/api/posts/{post_id}")
-def get_post_detail(post_id):
+async def get_post_detail(post_id):
     # 1. post_id를 to_object_id로 변환. None이면 404 error 반환
     changed_id = to_object_id(post_id)
     if changed_id == None: return(error("NOT_FOUND", "id 형식이 맞지 않습니다", 404))
     
     # 2. get_db().posts.find_one({"_id": 변환한 id})로 글 하나 조회. None이면 404 error 반환
-    check_post = get_db().posts.find_one({"_id" : changed_id})
+    check_post = await get_db().posts.find_one({"_id" : changed_id})
     if check_post == None: return(error("NOT_FOUND", "게시글을 찾을 수 없습니다", 404))
 
     # 3. serialize_post(글)을 return
@@ -78,7 +78,7 @@ class PostIn(BaseModel):
 
 # 게시글 작성 함수
 @app.post("/api/posts", status_code = 201)
-def create_post(data:PostIn):
+async def create_post(data:PostIn):
     # 앞뒤 공백 제거한 값으로 검사·저장
     title = data.title.strip()
     body = data.body.strip()
@@ -102,7 +102,7 @@ def create_post(data:PostIn):
     "tags":normalize_tags(data.tags or []), "comments": [], "created_at" : now_iso(), "section" : section}
      
     # 생성한 게시 글을 db에 넣기
-    get_db().posts.insert_one(post)
+    await get_db().posts.insert_one(post)
 
     # 저장 후 훅 호출 (Day 2부터 RAG 인덱싱이 여기서 일어남)
     on_post_changed(post)
@@ -117,7 +117,7 @@ class CommentIn(BaseModel):
     
 # 댓글 작성 함수
 @app.post("/api/posts/{post_id}/comments", status_code=201)
-def create_comment(post_id, data: CommentIn):
+async def create_comment(post_id, data: CommentIn):
     changed_id = to_object_id(post_id)
     if changed_id == None: return(error("NOT_FOUND", "id 형식이 맞지 않습니다", 404))
     
@@ -134,13 +134,13 @@ def create_comment(post_id, data: CommentIn):
     comment = {"body": body, "author" : author, "created_at" : now_iso()}
 
     # db에 댓글 추가
-    result = get_db().posts.update_one({"_id": changed_id}, {"$push": {"comments": comment}})
+    result = await get_db().posts.update_one({"_id": changed_id}, {"$push": {"comments": comment}})
 
     # 글이 없으면 404 error
     if result.matched_count == 0: return error("NOT_FOUND","게시글을 찾을 수 없습니다", 404)
 
     # 댓글을 쓴 게시글 가져오기
-    post = get_db().posts.find_one({"_id": changed_id})
+    post = await get_db().posts.find_one({"_id": changed_id})
 
     # 저장 후 훅 호출 (Day 2부터 RAG 인덱싱이 여기서 일어남)
     on_post_changed(post)
@@ -150,11 +150,11 @@ def create_comment(post_id, data: CommentIn):
 
 # 섹션 목록과 섹션별 글 수를 돌려주는 함수
 @app.get("/api/sections")
-def get_sections():
+async def get_sections():
     section_info = []
 
     for id, name in SECTIONS.items():
-        count = get_db().posts.count_documents({"section":id})
+        count = await get_db().posts.count_documents({"section":id})
         post_info = {"id":id, "name":name, "count":count}
         section_info.append(post_info)
 

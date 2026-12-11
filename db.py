@@ -1,6 +1,6 @@
 # DB 연결
 
-from pymongo import MongoClient
+from pymongo import AsyncMongoClient
 import os
 from datetime import datetime
 from bson import ObjectId
@@ -8,7 +8,7 @@ from bson import ObjectId
 # 캐시
 _cache = None
 
-# .env값으로 MongoClient를 만들고 DB return
+# .env값으로 AsyncMongoClient 만들고 DB return
 def get_db():
     global _cache
 
@@ -17,10 +17,10 @@ def get_db():
     url = os.getenv("MONGO_URI", "mongodb://localhost:27017")     # 두번째 인자는 없을 때 쓸 기본 값
 
     # 연결 -> 새 연결만 연결. 이미 연결되어있는건 새로 연결 X
-    # 캐시가 없으면 get_db()를 부를때마다 MongoClient(url)가 새 연결을 만들어서 연결이 하나씩 늘어남
+    # 캐시가 없으면 get_db()를 부를때마다 AsyncMongoClient(url)가 새 연결을 만들어서 연결이 하나씩 늘어남
     # 그렇기에 연결은 처음 한번만 만들고 재사용해야함 -> 캐시 필요
     if _cache is None:
-        _cache = MongoClient(url)
+        _cache = AsyncMongoClient(url)
 
     # DB 꺼내기
     # DB 이름을 env에서 읽음(이름을 하드코딩하지 않음) -> 테스트는 MONGO_DB=board_ai_test로 바꿔 실제 데이터를 안 건드리게 하기 위함
