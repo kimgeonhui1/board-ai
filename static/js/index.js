@@ -209,9 +209,56 @@ const params = new URLSearchParams(location.search);
 // .get("section") : section 값 꺼내기. 있으면 "os", 없으면 null
 const section = params.get("section");
 
+function startTyping(){
+    const input = document.querySelector("#q");
+    const sentences = [
+        "페이지 폴트가 뭔지 알려줘",
+        "TCP랑 UDP 차이가 뭐야?",
+        "해시 함수에 대해 알려줘"
+    ];
+
+    if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let sentenceIndex = 0;      // 몇번째 문장인지
+    let charIndex = 0;          // 몇번째 글자인지
+    let deleting = false;       // 지우는 중인지
+
+    let cursorOn = true;
+
+    function typeStep(){
+        const text = sentences[sentenceIndex];
+        if (deleting) charIndex -= 1;
+        else charIndex += 1;
+
+        cursorOn = true;
+
+        input.placeholder = text.slice(0, charIndex) + (cursorOn ? "|" : "");
+
+        let delay = deleting ? 50 : 100;
+        if (!deleting && charIndex === text.length){
+            deleting = true;
+            delay = 1500;
+        }else if(deleting && charIndex === 0){
+            deleting = false;
+            sentenceIndex = (sentenceIndex + 1) % sentences.length;
+        }
+        setTimeout(typeStep, delay);
+    }
+
+    typeStep();
+
+    setInterval((cursor_On_Off), 500);
+
+    function cursor_On_Off(){
+        cursorOn = !cursorOn;
+        input.placeholder = sentences[sentenceIndex].slice(0, charIndex) + (cursorOn ? "|" : "");
+    }
+}
+
 // section이 있으면 섹션 화면, 없으면 홈
 if (section){
     renderSection(section);
 }else{
     renderHome();
+    startTyping();
 }
