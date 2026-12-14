@@ -4,3 +4,4 @@ httpx2
 pymongo
 python-dotenv
 pytest
+openai
