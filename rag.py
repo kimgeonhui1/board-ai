@@ -7,6 +7,9 @@
 # 게시글을 검색하기 좋은 조각(chunk)으로 나누고, 질문과 비슷한 조각을 찾아 답변 근거로 쓴다.
 # =====================================================================
 
+import llm               # llm.embed()로 부른다 (테스트가 llm.embed를 가짜로 바꿔 끼울 수 있게 모듈째 import)
+from db import get_db
+
 CHUNK_SIZE = 500       # chunk 하나의 최대 글자 수
 CHUNK_OVERLAP = 100    # 이웃 chunk끼리 겹치는 글자 수
 
@@ -71,4 +74,88 @@ def split_chunks(text: str, size: int = CHUNK_SIZE, overlap: int = CHUNK_OVERLAP
         start += size - overlap
     
     return chunks
+    # raise NotImplementedError
+
+
+# ---------------------------------------------------------------------
+# index_post: 게시글 하나를 chunk로 잘라 임베딩하고 chunks 컬렉션에 저장한다. 저장한 chunk 수를 돌려준다.
+#
+# 순서
+#   1. 이 글의 예전 chunk를 지운다 (댓글이 달려 다시 인덱싱할 때 중복이 안 생기게)
+#   2. post_to_document -> split_chunks 로 조각 리스트를 만든다
+#   3. llm.embed(조각 리스트) 로 벡터 리스트를 받는다 (한 번에 묶어서 호출)
+#   4. 조각마다 문서 하나씩 만들어 저장한다:
+#        {"post_id": 글 id 문자열, "post_title": 제목, "chunk_index": 0부터 번호,
+#         "text": 조각 글자, "embedding": 벡터}
+#
+# post는 DB에서 꺼낸 글 그대로라 id가 post["_id"] (ObjectId)에 있다. 저장할 때는 str()로 바꾼다.
+# DB가 async라서 이 함수도 async. 부르는 쪽은 await index_post(post)
+# ---------------------------------------------------------------------
+async def index_post(post: dict) -> int:
+    # 1. 이 글의 예전 조각을 지운다. 댓글이 달려 다시 인덱싱할 때 옛 조각과 새 조각이 섞이지 않게.
+    #    chunks에는 post_id를 문자열로 저장하므로, ObjectId인 post["_id"]를 str()로 바꿔 찾는다.
+    await get_db().chunks.delete_many({"post_id" : str(post["_id"])})
+
+    # 2. 글 -> 문서 문자열 -> 500자 조각 리스트
+    chunks = split_chunks(post_to_document(post))
+
+    # 3. 조각 리스트를 한 번에 임베딩. 조각과 같은 순서로 벡터가 돌아온다.
+    vectors = llm.embed(chunks)
+
+    # 4. 저장할 문서를 조각마다 하나씩 만든다.
+    #    zip(chunks, vectors) : (조각1, 벡터1), (조각2, 벡터2) ... 짝지어 줌
+    #    enumerate(...)       : 거기에 0, 1, 2 ... 번호를 붙여 줌 -> chunk_index
+    doc_list  = []
+
+    for i, (text, vec) in enumerate(zip(chunks, vectors)):
+        doc_list.append({"post_id": str(post["_id"]), "post_title": post["title"], "chunk_index": i, "text": text, "embedding": vec}) 
+
+    # 5. 저장. 빈 리스트를 insert_many에 넣으면 에러가 나서 있을 때만.
+    if doc_list:
+        await get_db().chunks.insert_many(doc_list)
+    
+    return len(doc_list)
+    # raise NotImplementedError
+
+
+# ---------------------------------------------------------------------
+# index_all: 모든 글을 처음부터 다시 인덱싱한다. 총 chunk 수를 돌려준다. (seed.py 마지막에서 부름)
+#
+# 글마다 embed를 부르면 API 호출이 글 수만큼 생긴다.
+# 그래서 전체 글의 조각을 먼저 다 모은 뒤 llm.embed를 한 번에 부른다.
+# ---------------------------------------------------------------------
+async def index_all() -> int:
+    # 모든 글 꺼내기
+    posts = await get_db().posts.find({}).to_list()
+
+    # texts : embed에 보낼 조각 글자만 모은 리스트       ["제목: ...", "제목: ...", ...]
+    # docs  : DB에 저장할 문서 리스트. 조각마다 하나.  [{"post_id", "post_title", "chunk_index", "text"}, ...]
+    # 두 리스트는 같은 순서로 쌓인다: texts[k]는 docs[k]의 "text"와 같은 조각.
+    texts = []
+    docs = []
+
+    # 글 하나씩 돌면서 조각으로 나누고, 조각마다 texts와 docs에 한 칸씩 추가
+    for post in posts:
+        chunks = split_chunks(post_to_document(post))
+        for i, text in enumerate(chunks):
+            texts.append(text)
+            docs.append({"post_id": str(post["_id"]), "post_title": post["title"], "chunk_index": i, "text": text})
+
+    # 모든 조각을 한 번에 임베딩
+    vectors = llm.embed(texts)
+
+    # 벡터를 문서에 붙임. texts와 docs가 같은 순서이기에, k번째 벡터는 k번째 문서의 것을 의미함
+    # zip(docs, vectors) : (문서0, 벡터0), (문서1, 벡터1) ... 
+    for doc, vec in zip(docs, vectors):
+        doc["embedding"] = vec
+
+    # 예전 인덱스가 남아 중복되지 않게 chunks 컬렉션의 조각을 전부 삭제
+    await get_db().chunks.delete_many({})
+
+    if docs:
+        # 새로 만든 조각 문서(글자 + 벡터)를 한꺼번에 저장
+        await get_db().chunks.insert_many(docs)
+
+    return len(docs)
+
     # raise NotImplementedError

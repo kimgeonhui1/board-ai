@@ -2,6 +2,7 @@ import json
 from dotenv import load_dotenv
 from db import get_db
 import asyncio
+from rag import index_all
 
 load_dotenv()
 
@@ -15,6 +16,9 @@ async def load_seed(path = "seed/posts.json"):
 
     # db에 넣기
     await get_db().posts.insert_many(posts)
+
+    chunk_count = await index_all()
+    print("chunks:", chunk_count)
 
     # db에 넣은 posts 수 return
     return len(posts)

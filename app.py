@@ -4,6 +4,8 @@ from dotenv import load_dotenv
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+import rag
+from llm import LLMError
 
 # 앱 만들기
 app = FastAPI()
@@ -31,8 +33,14 @@ def on_invalid_input(request, exc):
 
 # Hook 자리
 # Hook: 어떤 일이 일어났을 때 끼워 넣을 수 있게 비워 둔 자리
-# 글/댓글 저장 직후 호출 -> Day 2에서 RAG 재인덱싱 함수로 교체할 예정
-on_post_changed = lambda post: None
+# 글/댓글 저장 직후 RAG 재인덱싱
+async def on_post_changed(post):
+    try:
+        await rag.index_post(post)
+    except LLMError as e:
+        print("인덱싱 실패:", e)
+
+
 
 # 목록 API
 @app.get("/api/posts")
@@ -105,7 +113,7 @@ async def create_post(data:PostIn):
     await get_db().posts.insert_one(post)
 
     # 저장 후 훅 호출 (Day 2부터 RAG 인덱싱이 여기서 일어남)
-    on_post_changed(post)
+    await on_post_changed(post)
 
     # MongoDB 문서를 API 응답용 dictionary 바꾸고 return
     return serialize_post(post)
@@ -143,7 +151,7 @@ async def create_comment(post_id, data: CommentIn):
     post = await get_db().posts.find_one({"_id": changed_id})
 
     # 저장 후 훅 호출 (Day 2부터 RAG 인덱싱이 여기서 일어남)
-    on_post_changed(post)
+    await on_post_changed(post)
 
     # MongoDB 문서를 API 응답용 dictionary 바꾸고 return
     return serialize_post(post)
