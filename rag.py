@@ -237,7 +237,7 @@ NO_EVIDENCE_ANSWER = "관련 게시글이 부족해서 게시판 근거로 답�
 SYSTEM_PROMPT = (
     "너는 '정글 공부 키워드 게시판'의 AI 도우미다.\n"
     "반드시 아래에 주어진 게시판 글에만 근거해서 한국어로 답해라.\n"
-    "근거로 쓴 문장 끝에는 그 글의 id를 [id] 형식으로 붙여라.\n"
+    "근거로 쓴 문장 끝에는 그 글의 번호를 [1], [2] 형식으로 붙여라.\n"
     "주어진 글로 답할 수 없는 부분은 지어내지 말고 '게시판에 없는 내용'이라고 말해라."
 )
 
@@ -303,8 +303,9 @@ async def retrieve(question: str, k: int = TOP_K) -> list[dict]:
 #   - 근거가 있으면 llm.chat 호출. messages = [system 메시지, user 메시지]
 #       user 메시지 안에: 근거 글들 + 질문
 #       글 하나는 이런 블록으로 (블록 사이 빈 줄):
-#           [p1] 페이지 폴트
+#           [1] 페이지 폴트
 #           조각 내용...
+#       번호는 1부터, sources 순서와 같게 (DB id는 사람이 못 읽어서 AI에게 안 보여줌)
 #   - sources의 id는 post_id 값 (이름만 id로), text는 빼고
 #
 # 힌트
@@ -328,11 +329,13 @@ async def answer(question: str) -> dict:
     # has_enough_evidence() -> 검색 결과가 답변 근거로 쓸 만한지 검사하는 함수
     if has_enough_evidence(post_list) == False: return{"answer": NO_EVIDENCE_ANSWER, "sources": [], "enough_evidence": False}
 
-        # 근거 글 하나를 "[id] 제목\n내용" 블록 문자열로 만들어 리스트에 모음
-    # [id]가 있어야 AI가 답변 문장 끝에 출처를 [id]로 달 수 있음
+    # 근거 글 하나를 "[번호] 제목\n내용" 블록 문자열로 만들어 리스트에 모음
+    # [번호]가 있어야 AI가 답변 문장 끝에 출처를 [1], [2]로 달 수 있음
+    # 번호는 sources 순서(= post_list 순서)와 같아서 화면의 참고 글 1번, 2번과 짝이 맞음
+    # enumerate(리스트, 1): (1, 첫 번째 값), (2, 두 번째 값) ... 처럼 1부터 번호를 붙여 줌
     blocks = []
-    for r in post_list:
-        blocks.append(f"[{r['post_id']}] {r['title']}\n{r['text']}") 
+    for i, r in enumerate(post_list, 1):
+        blocks.append(f"[{i}] {r['title']}\n{r['text']}")
 
     # 블록들을 빈 줄("\n\n")로 이어 붙여 AI에게 보여줄 근거 글 묶음(context) 하나로 만들기
     context = "\n\n".join(blocks)  

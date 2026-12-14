@@ -662,8 +662,19 @@ main > h2:has(+ :empty) {
   display: none;
 }
 
+/* 참고 글 번호 = 답변 속 [1], [2]와 짝 (기본 리셋에서 지운 번호를 여기서만 되살림) */
+#sources {
+  list-style: decimal;
+  padding-left: 1.5em;
+}
+
 #sources li {
   padding: var(--space-2) 0;
+}
+
+#sources li::marker {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
 }
 
 #tools {

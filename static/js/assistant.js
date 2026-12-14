@@ -46,7 +46,7 @@ async function ask(q) {
         a.href = "/post.html?id=" + s.id; 
         a.textContent = s.title;      // 글 제목
         li.appendChild(a);
-        sources.appendChild(li);      // 화면의 ul에 붙이기
+        sources.appendChild(li);      // 화면의 ol(번호 목록)에 붙이기
     }
 
 

@@ -32,7 +32,7 @@ def calls(monkeypatch):
 
     def fake_chat(messages, tools=None, json_mode=False):
         record["chat"].append(messages)
-        return {"content": "페이지 폴트는 ... 입니다 [p1]", "tool_calls": []}
+        return {"content": "페이지 폴트는 ... 입니다 [1]", "tool_calls": []}
 
     monkeypatch.setattr(llm, "embed", fake_embed)
     monkeypatch.setattr(llm, "chat", fake_chat)
@@ -92,7 +92,7 @@ def test_answer_includes_sources(client, calls):
     result = client.portal.call(rag.answer, "페이지 폴트가 뭐야")
 
     assert result["enough_evidence"] is True
-    assert result["answer"] == "페이지 폴트는 ... 입니다 [p1]"
+    assert result["answer"] == "페이지 폴트는 ... 입니다 [1]"
     # 기준 점수 미만인 글(p2)은 참고 글에 넣지 않는다
     assert result["sources"] == [{"id": "p1", "title": "페이지 폴트", "score": pytest.approx(1.0)}]
 
@@ -100,10 +100,24 @@ def test_answer_includes_sources(client, calls):
     messages = calls["chat"][0]
     assert messages[0]["role"] == "system"
     user_text = messages[-1]["content"]
-    assert "[p1] 페이지 폴트" in user_text
+    assert "[1] 페이지 폴트" in user_text                     # 글 id 대신 순번
+    assert "p1" not in user_text                                 # DB id는 AI에게 안 보임
     assert "없는 페이지에 접근하면 발생" in user_text
     assert "TCP 내용" not in user_text
     assert "페이지 폴트가 뭐야" in user_text
+
+
+def test_answer_numbers_match_sources(client, calls):
+    # 답변의 [1], [2]가 참고 글 목록 1번, 2번과 같은 글을 가리켜야 한다
+    add_chunk("p1", "페이지 폴트", 0, "폴트 내용", [1.0, 0.0])     # 점수 1.0 -> 1번
+    add_chunk("p3", "페이징", 0, "페이징 내용", [1.0, 0.2])        # 점수 0.98 -> 2번
+
+    result = client.portal.call(rag.answer, "페이지 폴트가 뭐야")
+
+    assert [s["id"] for s in result["sources"]] == ["p1", "p3"]
+    user_text = calls["chat"][0][-1]["content"]
+    assert "[1] 페이지 폴트" in user_text
+    assert "[2] 페이징" in user_text
 
 
 # ---------------- API ----------------
