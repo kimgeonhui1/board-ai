@@ -101,6 +101,8 @@ async function renderPost(){
 
 
     renderComments(post.comments);
+    
+    renderPath(post);
 }
 
 function renderComments(comments){
@@ -140,7 +142,44 @@ function renderComments(comments){
 
     }
 
+
+}
+
+async function renderPath(post){
+    if (!post.prereqs || post.prereqs.length === 0) return;
+    const res = await fetch("/api/posts");
+
+    if(!res.ok)    return;
+
+    const posts = await res.json();
+
+    const study_path = document.querySelector("#study-path");
+
+    for (const name of post.prereqs){
+        let found = posts.find(p => p.keyword === name);
     
+        const li_1 = document.createElement("li");
+
+        if(found){
+            const a = document.createElement("a");
+            a.href = "/post.html?id=" + found.id;
+            a.textContent = name;
+            li_1.append(a);
+        }else{
+            li_1.textContent = name;
+        }
+
+        study_path.append(li_1);
+    }
+
+    const li_2 = document.createElement("li");
+
+    li_2.textContent = post.keyword;
+
+    study_path.append(li_2);
+
+    const path_box = document.querySelector("#path-box");
+    path_box.hidden = false;
 
 }
 

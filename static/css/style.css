@@ -517,6 +517,27 @@ form[action="/assistant.html"] button {
   overflow-wrap: anywhere;
 }
 
+/* 먼저 읽을 글: 작성자 줄과 본문 사이의 작은 노선도 */
+#path-box {
+  margin-top: var(--space-6);
+}
+
+#path-box h2 {
+  margin-bottom: var(--space-3);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+/* 도착역 아래 여백을 없애고, 노선 끝을 도착역 점에 맞춤 */
+#path-box #study-path li:last-child {
+  padding-bottom: 0;
+}
+
+#path-box #study-path::before {
+  bottom: 14px;
+}
+
 #tags {
   font-size: 14px;
   color: var(--text-2);
