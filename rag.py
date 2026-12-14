@@ -7,11 +7,14 @@
 # 게시글을 검색하기 좋은 조각(chunk)으로 나누고, 질문과 비슷한 조각을 찾아 답변 근거로 쓴다.
 # =====================================================================
 
+import numpy as np      # 벡터/행렬 계산 (cosine 유사도)
 import llm               # llm.embed()로 부른다 (테스트가 llm.embed를 가짜로 바꿔 끼울 수 있게 모듈째 import)
 from db import get_db
 
 CHUNK_SIZE = 500       # chunk 하나의 최대 글자 수
 CHUNK_OVERLAP = 100    # 이웃 chunk끼리 겹치는 글자 수
+TOP_K = 5              # 검색할 때 가져올 조각 수
+MIN_SCORE = 0.3        # 최고 점수가 이보다 낮으면 "근거 없음"
 
 
 # ---------------------------------------------------------------------
@@ -157,5 +160,62 @@ async def index_all() -> int:
         await get_db().chunks.insert_many(docs)
 
     return len(docs)
+
+    # raise NotImplementedError
+
+
+# ---------------------------------------------------------------------
+# cosine_top_k: query 벡터와 matrix의 각 행(조각 벡터)이 얼마나 비슷한지 cosine 유사도로 재고,
+#               점수가 높은 순서로 상위 k개를 (행 번호, 점수) 리스트로 돌려준다.
+#
+# cosine 유사도란 ? 두 화살표(벡터)(여기선 query) 사이의 각도의 cos 값으로, 값이 작을수록 관련이 작고, 값이 클수록 관련이 높음
+#
+# query  : [0.1, -0.3, ...]          질문 벡터 하나
+# matrix : np.array 2차원, shape (조각 수, 차원 수)   행 하나 = 조각 벡터 하나
+# k      : 몇 개 가져올지
+#
+# 규칙
+#   - 행이 k개보다 적으면 있는 만큼 전부
+#   - matrix가 비었으면 []
+#   - 길이가 0인 벡터(전부 0)와의 점수는 0.0   (0으로 나누기 방지)
+#   - 점수는 float로 (np.float64 말고 파이썬 float)
+# ---------------------------------------------------------------------
+def cosine_top_k(query: list[float], matrix: np.ndarray, k: int) -> list[tuple[int, float]]:
+    if len(matrix) == 0: return []
+
+    q = np.array(query, dtype = float)
+    m = np.array(matrix, dtype = float)
+
+    dots = m @ q    # 내적
+    norms = np.linalg.norm(m, axis = 1) * np.linalg.norm(q)
+    # 길이가 0인 벡터면 0으로 나눔 -> nan 방지 + 점수 0
+    scores = np.where(norms == 0, 0.0, dots/np.where(norms == 0, 1, norms))
+    
+    # 큰 순서대로 정렬
+    order = np.argsort(-scores)[:k]
+
+    return [(int(i), float(scores[i])) for i in order]
+
+    # raise NotImplementedError
+
+
+# ---------------------------------------------------------------------
+# has_enough_evidence: 검색 결과가 답변 근거로 쓸 만한지 판정한다.
+#
+# results : [{"score": 0.82, ...}, {"score": 0.41, ...}]   (점수 높은 순이라는 보장은 없음)
+# 비었거나, 가장 높은 점수가 threshold보다 낮으면 False  -> "게시판에 관련 글이 없어요"
+# ---------------------------------------------------------------------
+def has_enough_evidence(results: list[dict], threshold: float = MIN_SCORE) -> bool:
+    if not results: return False
+
+    tmp = 0
+
+    for r in results:
+        if tmp < r["score"] : tmp = r["score"]
+
+    if tmp >= threshold:
+        return True
+    
+    return False
 
     # raise NotImplementedError
