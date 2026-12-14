@@ -168,5 +168,44 @@ async def get_sections():
 
     return section_info
 
+# ---------------------------------------------------------------------
+# TODO Task 8: RAG 질문 API  POST /api/rag/ask
+#
+# 요청: {"question": "페이지 폴트가 뭐야"}
+# 응답: rag.answer(question)이 돌려준 dict 그대로 (200)
+#
+# 규칙
+#   - 앞뒤 공백 제거 후 빈 질문이면 400 INVALID_INPUT
+#   - 500자 넘으면 400 INVALID_INPUT
+#   - LLMError가 나면 502 LLM_ERROR (502 = 바깥 서비스(Gemini) 쪽 문제라는 뜻)
+#
+# 힌트
+#   - 요청 body 받기: PostIn, CommentIn처럼 BaseModel class 하나 만들기
+#   - 검증·에러 응답: create_post와 같은 모양 (error 헬퍼)
+#   - LLMError 잡기: on_post_changed의 try/except 참고
+#   - 에러 원문(e)에는 키·쿼터 정보가 섞일 수 있다 -> 사용자 메시지엔 넣지 말고 print로 서버 로그에만
+# ---------------------------------------------------------------------
+
+class AskIn(BaseModel):
+    question : str
+
+@app.post("/api/rag/ask")
+async def rag_question(data : AskIn):
+    # 앞뒤 공백 제거한 값으로 검사·저장
+    question = data.question.strip()
+
+    # 입력 검증: 질문이 있어야 하고, 500자 이하여야함
+    if not question:       
+        return error("INVALID_INPUT", "질문을 작성하세요", 400)
+    if len(question) > 500:
+        return error("INVALID_INPUT", "질문은 500자 이하로 작성하세요", 400)
+
+
+    try:
+        return await rag.answer(question)       # 방금 만든 함수
+    except LLMError as e:
+        print(e)                               # 서버 로그에만 원문
+        return error("LLM_ERROR", "AI 응답을 받지 못했습니다", 502)   # 상태 코드
+
 # 정적 파일 연결
 app.mount("/", StaticFiles(directory = "static", html = True), name = "static")

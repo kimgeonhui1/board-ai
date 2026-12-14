@@ -14,7 +14,7 @@ from db import get_db
 CHUNK_SIZE = 500       # chunk 하나의 최대 글자 수
 CHUNK_OVERLAP = 100    # 이웃 chunk끼리 겹치는 글자 수
 TOP_K = 5              # 검색할 때 가져올 조각 수
-MIN_SCORE = 0.3        # 최고 점수가 이보다 낮으면 "근거 없음"
+MIN_SCORE = 0.65        # 최고 점수가 이보다 낮으면 "근거 없음"
 
 
 # ---------------------------------------------------------------------
@@ -38,7 +38,7 @@ def post_to_document(post: dict) -> str:
     document_list.append(f"제목: {post['title']}")
     tags = ", ".join(post["tags"])        # ["a", "b"]  ->  "a, b"
     document_list.append(f"태그: {tags}")  # "태그: a, b"
-    document_list.append(f"본문: {post['body']}")
+    document_list.append(f"본문: {post['body']}")   
     if post["comments"]:
         document_list.append("댓글:")
         for c in post["comments"]:
@@ -218,4 +218,142 @@ def has_enough_evidence(results: list[dict], threshold: float = MIN_SCORE) -> bo
     
     return False
 
+    # raise NotImplementedError
+
+
+# =====================================================================
+# Task 8: 질문 -> 검색(retrieve) -> 근거로 답변(answer)
+# 다 짜면: .venv\Scripts\python -m pytest tests/test_rag_answer.py -v
+# =====================================================================
+
+# 근거가 부족할 때 LLM을 부르지 않고 그대로 돌려줄 문장 (테스트가 이 이름을 씀)
+NO_EVIDENCE_ANSWER = "관련 게시글이 부족해서 게시판 근거로 답하기 어렵습니다."
+
+# LLM에게 주는 규칙 (system 메시지). 직접 써 보기. 들어가야 할 내용:
+#   - 너는 이 게시판의 AI 도우미다
+#   - 주어진 게시판 글에만 근거해서 한국어로 답해라
+#   - 근거로 쓴 문장 끝에 [글 id]를 붙여라
+#   - 글로 답할 수 없는 부분은 지어내지 말고 없다고 말해라
+SYSTEM_PROMPT = (
+    "너는 '정글 공부 키워드 게시판'의 AI 도우미다.\n"
+    "반드시 아래에 주어진 게시판 글에만 근거해서 한국어로 답해라.\n"
+    "근거로 쓴 문장 끝에는 그 글의 id를 [id] 형식으로 붙여라.\n"
+    "주어진 글로 답할 수 없는 부분은 지어내지 말고 '게시판에 없는 내용'이라고 말해라."
+)
+
+
+# ---------------------------------------------------------------------
+# retrieve: 질문과 가장 비슷한 "게시글"을 점수 높은 순으로 최대 k개 찾는다.
+#
+# 반환: [{"post_id": "p1", "title": "페이지 폴트", "score": 0.82, "text": "그 글에서 가장 비슷한 조각 내용"}, ...]
+#
+# 규칙
+#   - chunks 컬렉션이 비었으면 []  (이때 llm.embed를 부르면 안 됨: API 낭비)
+#   - 같은 글의 조각이 여러 개 뽑혀도 결과에는 그 글 1번만 (그 글의 최고 점수 조각으로)
+#   - 점수 내림차순, 최대 k개
+#
+# 힌트
+#   - 조각 전부 가져오기: index_all에서 posts 가져온 방식과 같다 (find + to_list)
+#   - chunk 문서 모양: {"post_id", "post_title", "chunk_index", "text", "embedding"}
+#   - 질문 벡터: llm.embed는 "문장 리스트 -> 벡터 리스트". 하나만 넣어도 리스트로 감싸고 꺼내야 함
+#   - 조각 벡터들 -> np.array로 2차원 배열 (행 i = 조각 i)
+#   - cosine_top_k(질문벡터, 배열, k)로 순위. 근데 k를 그대로 넘기면 문제가 생길 수 있다. 왜일까?
+#   - 이미 넣은 글인지 기억하기: set()
+# ---------------------------------------------------------------------
+async def retrieve(question: str, k: int = TOP_K) -> list[dict]:
+    # 조각 전부 가져오기
+    docs = await get_db().chunks.find({}).to_list()
+    
+    if not docs: return []
+
+    # 질문 -> 벡터
+    query = llm.embed([question])[0]
+
+    # 벡터 -> 2차원 배열
+    matrix = np.array([d["embedding"] for d in docs])
+
+    # 순위 + 점수 계산
+    ranked = cosine_top_k(query, matrix, len(docs))
+
+    results = []
+    seen = set()
+
+    for i, score in ranked:
+        d = docs[i]
+        if d["post_id"] in seen:
+            continue                 # 이미 넣은 글 -> 다음 조각으로
+        seen.add(d["post_id"])
+        results.append({"post_id": d["post_id"], "title": d["post_title"], "score": score, "text": d["text"]})
+        if len(results) == k:
+            break      
+        
+
+    return results
+    # raise NotImplementedError
+
+
+# ---------------------------------------------------------------------
+# answer: 질문에 게시판 근거로 답한다.
+#
+# 반환: {"answer": "답변 문장", "sources": [{"id", "title", "score"}], "enough_evidence": True/False}
+#
+# 규칙
+#   - MIN_SCORE 미만인 글은 근거로도, 참고 글로도 쓰지 않는다 (관련 없는 글 내밀지 않기)
+#   - 근거 부족이면 LLM을 부르지 않고 answer = NO_EVIDENCE_ANSWER, sources = [], enough_evidence = False
+#   - 근거가 있으면 llm.chat 호출. messages = [system 메시지, user 메시지]
+#       user 메시지 안에: 근거 글들 + 질문
+#       글 하나는 이런 블록으로 (블록 사이 빈 줄):
+#           [p1] 페이지 폴트
+#           조각 내용...
+#   - sources의 id는 post_id 값 (이름만 id로), text는 빼고
+#
+# 힌트
+#   - retrieve는 async -> await
+#   - 판정은 Task 7에서 만든 has_enough_evidence
+#   - llm.chat은 {"content": "...", "tool_calls": [...]}를 돌려준다. content는 None일 수도 있음
+#   - messages 모양: [{"role": "system", "content": ...}, {"role": "user", "content": ...}]
+# ---------------------------------------------------------------------
+async def answer(question: str) -> dict:
+    # 게시글 리스트 별로 관련도 점수를 가져옴
+    results = await retrieve(question)
+    
+    # 최소점수를 넘는 게시글의 점수 리스트
+    post_list = []
+
+    # 전체 게시글에서 최소 점수를 넘지 않는 게시글은 제외한 게시글 리스트 만들기
+    for r in results:
+        if r["score"] >= MIN_SCORE:
+            post_list.append(r)
+
+    # has_enough_evidence() -> 검색 결과가 답변 근거로 쓸 만한지 검사하는 함수
+    if has_enough_evidence(post_list) == False: return{"answer": NO_EVIDENCE_ANSWER, "sources": [], "enough_evidence": False}
+
+        # 근거 글 하나를 "[id] 제목\n내용" 블록 문자열로 만들어 리스트에 모음
+    # [id]가 있어야 AI가 답변 문장 끝에 출처를 [id]로 달 수 있음
+    blocks = []
+    for r in post_list:
+        blocks.append(f"[{r['post_id']}] {r['title']}\n{r['text']}") 
+
+    # 블록들을 빈 줄("\n\n")로 이어 붙여 AI에게 보여줄 근거 글 묶음(context) 하나로 만들기
+    context = "\n\n".join(blocks)  
+
+    # AI에게 보낼 대화 목록
+    # system: AI가 지켜야 할 규칙 (사용자에겐 안 보임)
+    # user: 근거 글 + 사용자 질문
+    messages = [
+    {"role": "system", "content": SYSTEM_PROMPT},
+    {"role": "user", "content": f"게시판 글:\n{context}\n\n질문: {question}"},
+    ]
+
+    # AI 호출 -> {"content": 답변 문장, "tool_calls": [...]} 를 돌려받음
+    reply = llm.chat(messages)
+
+    # 화면에 보여줄 참고 게시글 목록 (본문 text는 길어서 빼고, post_id는 id로 이름만 바꿈)
+    sources = []
+
+    for r in post_list:
+        sources.append({"id": r['post_id'], "title": r['title'], "score": r['score']})
+
+    # content가 None으로 올 수 있어서 or ""로 빈 문자열 처리
+    return {"answer": reply["content"] or "", "sources": sources, "enough_evidence": True}
     # raise NotImplementedError
