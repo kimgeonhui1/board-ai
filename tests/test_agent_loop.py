@@ -69,7 +69,7 @@ def test_runs_tool_then_answers(client, monkeypatch, fake_tools):
 
     assert out["final_message"] == "최종"
     assert out["tools_used"] == ["get_post"]
-    assert out["steps"] == [{"tool": "get_post", "args": '{"post_id": "x"}', "ok": True, "error": None}]
+    assert out["steps"] == [{"tool": "get_post", "args": '{"post_id": "x"}', "ok": True, "error": None, "data": {"tool": "get_post"}}]
     assert ran == [("get_post", '{"post_id": "x"}')]
 
     # 두 번째 chat에는 assistant(tool_calls) 메시지와 짝이 맞는 tool 결과 메시지가 들어가 있어야 한다
@@ -171,3 +171,11 @@ def test_bad_json_args_recorded(client, monkeypatch):
 def test_none_content_becomes_empty_string(client, monkeypatch, fake_tools):
     monkeypatch.setattr(llm, "chat", FakeLLM([{"content": None, "tool_calls": []}]))
     assert run(client, START)["final_message"] == ""
+
+
+def test_assistant_message_keeps_gemini_signature():
+    # Gemini는 tool_call의 thought_signature를 다음 요청에 돌려받아야 한다 (없으면 400)
+    sig = {"google": {"thought_signature": "abc"}}
+    reply = {"content": None, "tool_calls": [{"id": "c1", "name": "get_post", "arguments": "{}", "extra_content": sig}]}
+    assert agent.assistant_message(reply)["tool_calls"][0]["extra_content"] == sig
+    assert "extra_content" not in agent.assistant_message(call("get_post", "{}"))["tool_calls"][0]

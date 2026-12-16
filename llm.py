@@ -62,7 +62,13 @@ def chat(messages, tools=None, json_mode=False):
         # tc.id                 : 이 호출의 번호. 나중에 결과를 돌려줄 때 짝을 맞추는 데 씀
         # tc.function.name      : 부를 함수 이름
         # tc.function.arguments : 인자. JSON "문자열" 그대로 둔다 (파싱은 부르는 쪽, Task 9에서)
-        tool_calls.append({"id": tc.id, "name": tc.function.name, "arguments": tc.function.arguments})   
+        call = {"id": tc.id, "name": tc.function.name, "arguments": tc.function.arguments}
+        # Gemini는 호출마다 thought_signature를 extra_content에 담아 준다.
+        # 다음 요청의 assistant 메시지에 그대로 돌려주지 않으면 400 오류 -> 받은 그대로 보관
+        extra = (tc.model_extra or {}).get("extra_content")
+        if extra:
+            call["extra_content"] = extra
+        tool_calls.append(call)   
 
     return {"content": msg.content, "tool_calls": tool_calls}
 

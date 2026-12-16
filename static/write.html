@@ -7,7 +7,7 @@
 
         <title>글 쓰기</title>
 
-        <link rel = "stylesheet" href = "/css/style.css?v=3">
+        <link rel = "stylesheet" href = "/css/style.css?v=5">
         <link rel = "stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
 
     </head>
@@ -52,10 +52,39 @@
 
                 <p id="form-error"></p>
             </form>
+
+            <!-- "AI로 점검" 결과. 내용은 write.js가 textContent로만 채운다 -->
+            <section id="check-result" aria-live="polite" hidden>
+                <h2>AI 점검 결과</h2>
+                <p id="check-status"></p>
+                <div id="check-body" hidden>
+                    <p id="check-dup"></p>
+                    <p id="check-action"></p>
+
+                    <div class="check-row">
+                        <span class="check-label">추천 제목</span>
+                        <span id="check-title"></span>
+                        <button type="button" id="apply-title">적용</button>
+                    </div>
+                    <div class="check-row">
+                        <span class="check-label">추천 태그</span>
+                        <span id="check-tags"></span>
+                        <button type="button" id="apply-tags">적용</button>
+                    </div>
+
+                    <h3>관련 게시글</h3>
+                    <ul id="check-refs"></ul>
+
+                    <h3>AI 의견</h3>
+                    <p id="check-answer"></p>
+
+                    <p class="check-tools">사용한 tool: <span id="check-tools"></span></p>
+                </div>
+            </section>
         </main>
 
         <script src="/js/ui.js?v=3"></script>
-        <script src = "/js/write.js?v=3">
+        <script src = "/js/write.js?v=4">
 
 
         </script>

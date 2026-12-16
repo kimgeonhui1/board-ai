@@ -1742,3 +1742,67 @@ main > h1:first-child {
     font-size: 24px;
   }
 }
+
+/* ---------- 글쓰기: AI 점검 결과 ---------- */
+#check-result {
+  margin-top: var(--space-6);
+  padding: var(--space-5);
+  background: var(--surface);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+#check-result h2 {
+  margin-top: 0;
+}
+
+#check-result h3 {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+#check-status:empty {
+  display: none;
+}
+
+#check-dup {
+  font-weight: 600;
+  color: var(--text);
+}
+
+#check-action {
+  color: var(--text-2);
+}
+
+.check-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+
+.check-label {
+  min-width: 6em;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.check-row > span:nth-child(2) {
+  flex: 1;
+  min-width: 12em;
+}
+
+#check-answer {
+  max-width: 68ch;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.check-tools {
+  margin-top: var(--space-4);
+  font-size: 13px;
+  color: var(--text-3);
+}

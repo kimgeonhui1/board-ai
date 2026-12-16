@@ -7,6 +7,7 @@ from pydantic import BaseModel
 import rag
 from llm import LLMError
 from tools import run_tool
+import agent
 
 # 앱 만들기
 app = FastAPI()
@@ -223,6 +224,41 @@ async def summarize_post(post_id):
     # LLM 오류 원문에는 키·쿼터 정보가 섞일 수 있어 화면엔 고정 문구만
     print("요약 실패:", result["error"])
     return error("LLM_ERROR", "AI 요약을 받지 못했습니다", 502)
+
+# Agent 실행 (AI 도우미 질문, 글쓰기 화면 "AI로 점검")
+# message만 오면 분류부터, draft가 오면 중복 점검으로 고정
+class DraftIn(BaseModel):
+    title: str = ""
+    body: str = ""
+    tags: str = ""
+
+class AgentIn(BaseModel):
+    message: str = ""
+    draft: DraftIn | None = None
+
+@app.post("/api/agent/run")
+async def agent_run(data: AgentIn):
+    message = data.message.strip()
+    draft = None
+    if data.draft is not None:
+        draft = {"title": data.draft.title.strip(), "body": data.draft.body.strip(), "tags": data.draft.tags.strip()}
+        if not (draft["title"] or draft["body"]):
+            draft = None   # 빈 초안은 없는 것으로
+
+    if not message and draft is None:
+        return error("INVALID_INPUT", "요청이나 초안을 입력하세요", 400)
+    if len(message) > 500:
+        return error("INVALID_INPUT", "요청은 500자 이하로 작성하세요", 400)
+    if draft and (len(draft["title"]) > 200 or len(draft["body"]) > 5000):
+        return error("INVALID_INPUT", "제목은 200자, 본문은 5000자 이하로 작성하세요", 400)
+    if not message:
+        message = "이 글을 올려도 될까요?"
+
+    try:
+        return await agent.run_agent(message, draft)
+    except LLMError as e:
+        print("agent 실패:", e)                # 원문은 서버 로그에만
+        return error("LLM_ERROR", "AI 응답을 받지 못했습니다", 502)
 
 # 정적 파일 연결
 app.mount("/", StaticFiles(directory = "static", html = True), name = "static")

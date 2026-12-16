@@ -1,5 +1,6 @@
 // =====================================================================
-// AI 도우미: 주소의 ?q=질문 을 /api/rag/ask 로 보내고 결과를 그린다
+// AI 도우미: 주소의 ?q=질문 을 /api/agent/run 으로 보내고 결과를 그린다
+// agent가 요청 유형을 나누고 tool을 골라 부른다 (질문 답변, 중복 확인, 글쓰기 보조, 댓글 요약, 공부 순서)
 // 데이터(답변, 글 제목)는 전부 textContent / append / createElement로만 넣는다
 // innerHTML 금지: AI 답변이나 글 제목에 <script>가 섞여 와도 글자로만 보이게 (XSS 방지)
 // =====================================================================
@@ -23,6 +24,7 @@ const button = document.querySelector("form button");
 const evidenceBadge = document.querySelector("#evidence-badge");
 const routePanel = document.querySelector("#route-panel");
 const studyPathEl = document.querySelector("#study-path");
+const toolsEl = document.querySelector("#tools");
 
 let cachedPosts = null;
 let loadingFrameId = null;
@@ -72,6 +74,7 @@ function showLoading() {
     result.hidden = false;
     suggest.hidden = true;
     sources.replaceChildren();
+    if (toolsEl) toolsEl.textContent = "";
     if (evidenceBadge) evidenceBadge.hidden = true;
     if (routePanel) routePanel.hidden = true;
     if (studyPathEl) studyPathEl.replaceChildren();
@@ -318,7 +321,7 @@ async function renderStudyPathPanel(data) {
             keyword: s.keyword || s.title || "",
             section: s.section || "",
         }));
-    } else if (Array.isArray(data.sources) && data.sources.length > 0) {
+    } else if (Array.isArray(data.references) && data.references.length > 0) {
         try {
             if (!cachedPosts) {
                 const res = await fetch("/api/posts");
@@ -327,7 +330,7 @@ async function renderStudyPathPanel(data) {
             if (Array.isArray(cachedPosts)) {
                 const byId = new Map(cachedPosts.map((p) => [p.id, p]));
                 // 참고 게시글 순서대로 선행 개념이 있는 첫 키워드 글 찾기
-                for (const src of data.sources) {
+                for (const src of data.references) {
                     const full = byId.get(src.id);
                     if (full && full.keyword) {
                         const built = window.JungleUI.buildStudyPath(cachedPosts, full.keyword);
@@ -377,10 +380,10 @@ async function ask(q) {
     let res;
     let data;
     try {
-        res = await fetch("/api/rag/ask", {
+        res = await fetch("/api/agent/run", {
             method: "POST",
             headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({question: q}),
+            body: JSON.stringify({message: q}),
         });
         data = await res.json();      // 성공이면 답, 실패면 {"error": {"code", "message"}}
     }
@@ -400,15 +403,18 @@ async function ask(q) {
     stopLoading();
     statusBox.replaceChildren();
 
-    if (!data.enough_evidence) {
+    // 참고 글도 공부 경로도 없으면 게시판에 근거가 없는 답 -> 다뤄주세요 요청 안내
+    if (data.request_type !== "unknown" && data.references.length === 0 && data.study_path.length === 0) {
         renderNoEvidence(data.answer);
-        return;
+    } else {
+        renderAnswer(data.answer, 0);       // agent 답변엔 [n] 인용 번호가 없어 숫자 링크를 만들지 않음
     }
+    if (data.request_type === "unknown") showExamples();
 
-    renderAnswer(data.answer, data.sources.length);
-    renderSources(data.sources);
-    if (evidenceBadge && data.sources.length > 0) {
-        evidenceBadge.textContent = "게시판 글 " + data.sources.length + "건 근거";
+    renderSources(data.references);
+    if (toolsEl) toolsEl.textContent = data.tools_used.length ? data.tools_used.join(", ") : "사용한 tool 없음";
+    if (evidenceBadge && data.references.length > 0) {
+        evidenceBadge.textContent = "게시판 글 " + data.references.length + "건 참고";
         evidenceBadge.hidden = false;
     }
     renderStudyPathPanel(data);

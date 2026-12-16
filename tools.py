@@ -253,7 +253,8 @@ async def run_tool(name: str, args: dict | str, source: str = "agent") -> dict:
         except NotFoundError as e:
             result = fail("NOT_FOUND", str(e))
         except LLMError as e:
-            result = fail("LLM_ERROR", str(e))
+            print(f"{name} LLM 오류:", e)   # 원문엔 키·쿼터 정보가 섞일 수 있어 서버 로그에만
+            result = fail("LLM_ERROR", "AI 응답을 받지 못했습니다")
         except Exception:
             result = fail("INTERNAL", "내부 오류")   
 
