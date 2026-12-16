@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 import rag
 from llm import LLMError
+from tools import run_tool
 
 # 앱 만들기
 app = FastAPI()
@@ -206,6 +207,22 @@ async def rag_question(data : AskIn):
     except LLMError as e:
         print(e)                               # 서버 로그에만 원문
         return error("LLM_ERROR", "AI 응답을 받지 못했습니다", 502)   # 상태 코드
+
+# 글 + 댓글 AI 요약 (상세 화면 "AI 요약" 버튼)
+# MCP·agent와 같은 summarize_thread tool을 run_tool로 부른다 -> 검증·로그(tool_logs, source="api")가 한 곳에서 처리됨
+@app.post("/api/posts/{post_id}/summarize")
+async def summarize_post(post_id):
+    result = await run_tool("summarize_thread", {"post_id": post_id}, source="api")
+    if result["ok"]:
+        return result["data"]
+
+    code = result["error"]["code"]
+    # id 형식이 틀린 것도 상세 조회 API처럼 "글 없음"으로 본다
+    if code in ("NOT_FOUND", "INVALID_INPUT"):
+        return error("NOT_FOUND", "게시글을 찾을 수 없습니다", 404)
+    # LLM 오류 원문에는 키·쿼터 정보가 섞일 수 있어 화면엔 고정 문구만
+    print("요약 실패:", result["error"])
+    return error("LLM_ERROR", "AI 요약을 받지 못했습니다", 502)
 
 # 정적 파일 연결
 app.mount("/", StaticFiles(directory = "static", html = True), name = "static")

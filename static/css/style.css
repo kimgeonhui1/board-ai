@@ -1007,6 +1007,22 @@ a.pager-card:active {
   margin-top: var(--space-5);
 }
 
+#summary {
+  max-width: 68ch;
+  margin-top: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  line-height: 1.7;
+  color: var(--text);
+  background: var(--surface);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+}
+
+#summary.is-error {
+  color: var(--danger);
+  border-left-color: var(--danger);
+}
+
 main:has(#message:not(:empty)) #summary-btn {
   display: none;
 }

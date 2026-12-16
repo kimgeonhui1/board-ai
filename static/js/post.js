@@ -108,7 +108,42 @@ async function renderPost(){
     renderComments(post.comments);
     
     renderPath(post);
+
+    // 글을 불러온 뒤에만 요약 버튼을 쓸 수 있게
+    document.querySelector("#summary-btn").disabled = false;
 }
+
+// AI 요약 버튼: 누르면 글 + 댓글 요약을 받아 버튼 아래에 보여 준다
+document.querySelector("#summary-btn").addEventListener("click", async () => {
+    const btn = document.querySelector("#summary-btn");
+    const summary = document.querySelector("#summary");
+
+    // 요청 중에는 버튼을 막아 두 번 눌리지 않게
+    btn.disabled = true;
+    btn.textContent = "요약하는 중...";
+    summary.hidden = false;
+    summary.classList.remove("is-error");
+    summary.textContent = "";
+
+    try {
+        const res = await fetch("/api/posts/" + encodeURIComponent(id) + "/summarize", { method: "POST" });
+        const data = await res.json();
+
+        if (!res.ok) {
+            summary.classList.add("is-error");
+            summary.textContent = data.error.message;
+            return;
+        }
+        // AI가 만든 글이라 textContent로만 넣는다 (innerHTML 금지)
+        summary.textContent = data.summary;
+    } catch {
+        summary.classList.add("is-error");
+        summary.textContent = "서버에 연결하지 못했습니다";
+    } finally {
+        btn.disabled = false;
+        btn.textContent = "AI 요약";
+    }
+});
 
 function renderComments(comments){
     const comment_title = document.querySelector("#comment-title");

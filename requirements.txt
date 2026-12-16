@@ -6,3 +6,4 @@ python-dotenv
 pytest
 openai
 numpy
+mcp>=2.3,<3

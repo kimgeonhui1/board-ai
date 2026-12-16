@@ -7,7 +7,7 @@
 
         <title>게시글 보기</title>
 
-        <link rel = "stylesheet" href = "/css/style.css?v=3">
+        <link rel = "stylesheet" href = "/css/style.css?v=4">
         <link rel = "stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
 
     </head>
@@ -60,7 +60,8 @@
             <p id = "tags"></p>
 
             <!-- AI 요약 -->
-            <button id="summary-btn" disabled>AI 요약</button>
+            <button id="summary-btn" type="button" disabled>AI 요약</button>
+            <p id="summary" aria-live="polite" hidden></p>
 
             <!-- 오류 문장("글을 찾을 수 없습니다" 등..) -->
             <p id = "message"></p>
@@ -94,7 +95,7 @@
 
 
         <script src="/js/ui.js?v=3"></script>
-        <script src = "/js/post.js?v=3">
+        <script src = "/js/post.js?v=4">
 
 
         </script>
