@@ -249,8 +249,8 @@ async def agent_run(data: AgentIn):
         return error("INVALID_INPUT", "요청이나 초안을 입력하세요", 400)
     if len(message) > 500:
         return error("INVALID_INPUT", "요청은 500자 이하로 작성하세요", 400)
-    if draft and (len(draft["title"]) > 200 or len(draft["body"]) > 5000):
-        return error("INVALID_INPUT", "제목은 200자, 본문은 5000자 이하로 작성하세요", 400)
+    if draft and (len(draft["title"]) > 200 or len(draft["body"]) > 5000 or len(draft["tags"]) > 500):
+        return error("INVALID_INPUT", "제목은 200자, 본문은 5000자, 태그는 500자 이하로 작성하세요", 400)
     if not message:
         message = "이 글을 올려도 될까요?"
 

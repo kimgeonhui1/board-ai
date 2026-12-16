@@ -136,9 +136,9 @@ checkBtn.addEventListener("click", async () => {
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify({draft}),
         });
-        const data = await res.json();
-        if (!res.ok) {
-            checkStatus.textContent = data.error ? data.error.message : "점검하지 못했어요.";
+        const data = await res.json().catch(() => null);   // 5xx가 JSON이 아니면 null
+        if (!res.ok || !data) {
+            checkStatus.textContent = data && data.error ? data.error.message : "서버 오류로 점검하지 못했어요.";
             return;
         }
         checkStatus.textContent = "";

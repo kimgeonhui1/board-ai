@@ -133,3 +133,19 @@ def test_llm_error_hides_original(client, monkeypatch):
 
     assert res.status_code == 502
     assert "sk-secret" not in res.text
+
+
+def test_search_posts_not_in_references(client, monkeypatch):
+    chat, _ = fake_chat('{"type": "thread_summary"}')
+    monkeypatch.setattr(llm, "chat", chat)
+    fake_loop(monkeypatch, {"steps": [step("search_posts", [{"id": "1" * 24, "title": "후보1"}, {"id": "2" * 24, "title": "후보2"}]),
+                                      step("summarize_thread", {"post_id": "2" * 24, "title": "후보2", "summary": "요약"})]})
+
+    data = client.post("/api/agent/run", json={"message": "후보2 글 댓글 정리해줘"}).json()
+
+    assert data["references"] == [{"id": "2" * 24, "title": "후보2"}]
+
+
+def test_agent_api_rejects_long_draft_tags(client):
+    res = client.post("/api/agent/run", json={"draft": {"title": "t", "body": "b", "tags": "가" * 501}})
+    assert res.status_code == 400

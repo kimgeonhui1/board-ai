@@ -179,3 +179,15 @@ def test_assistant_message_keeps_gemini_signature():
     reply = {"content": None, "tool_calls": [{"id": "c1", "name": "get_post", "arguments": "{}", "extra_content": sig}]}
     assert agent.assistant_message(reply)["tool_calls"][0]["extra_content"] == sig
     assert "extra_content" not in agent.assistant_message(call("get_post", "{}"))["tool_calls"][0]
+
+
+def test_repeated_call_ignores_spacing_and_key_order(client, monkeypatch, fake_tools):
+    ran, _ = fake_tools
+    fake = FakeLLM([call("search_posts", '{"tag": "OS", "limit": 3}'),
+                    call("search_posts", '{ "limit":3, "tag":"OS" }'), text("끝")])
+    monkeypatch.setattr(llm, "chat", fake)
+
+    out = run(client, START)
+
+    assert len(ran) == 1
+    assert out["failures"][0]["reason"].startswith("REPEATED_CALL")

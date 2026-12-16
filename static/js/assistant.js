@@ -385,7 +385,8 @@ async function ask(q) {
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify({message: q}),
         });
-        data = await res.json();      // 성공이면 답, 실패면 {"error": {"code", "message"}}
+        // 성공이면 답, 실패면 {"error": {"code", "message"}}. 5xx가 JSON이 아니면 null
+        data = await res.json().catch(() => null);
     }
     catch (e) {
         stopLoading();
@@ -393,9 +394,9 @@ async function ask(q) {
         return;
     }
 
-    if (!res.ok) {
+    if (!res.ok || !data) {
         stopLoading();
-        showError(data.error ? data.error.message : "답변을 받지 못했어요.");
+        showError(data && data.error ? data.error.message : "서버 오류로 답변을 받지 못했어요.");
         return;
     }
 
@@ -403,8 +404,9 @@ async function ask(q) {
     stopLoading();
     statusBox.replaceChildren();
 
-    // 참고 글도 공부 경로도 없으면 게시판에 근거가 없는 답 -> 다뤄주세요 요청 안내
-    if (data.request_type !== "unknown" && data.references.length === 0 && data.study_path.length === 0) {
+    // 질문 답변(qa)인데 참고 글이 없으면 게시판에 근거가 없는 답 -> 다뤄주세요 요청 안내
+    // (글쓰기 보조·댓글 요약은 참고 글 없이도 정상 답이라 제외)
+    if (data.request_type === "qa" && data.references.length === 0) {
         renderNoEvidence(data.answer);
     } else {
         renderAnswer(data.answer, 0);       // agent 답변엔 [n] 인용 번호가 없어 숫자 링크를 만들지 않음

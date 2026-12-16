@@ -45,6 +45,14 @@ def assistant_message(reply: dict) -> dict:
     }
 
 
+def call_key(arguments: str) -> str:
+    # 반복 호출 판정용: 공백·키 순서만 다른 같은 인자를 같은 호출로 본다 (JSON이 깨졌으면 원문)
+    try:
+        return json.dumps(json.loads(arguments), sort_keys=True, ensure_ascii=False)
+    except (json.JSONDecodeError, TypeError):
+        return arguments
+
+
 # ---------------------------------------------------------------------
 # run_loop: LLM <-> tool을 오가며 최종 답을 만든다
 #
@@ -105,13 +113,14 @@ async def run_loop(messages: list[dict], max_steps: int = MAX_STEPS) -> dict:
         for tc in reply["tool_calls"]:
             name, arguments = tc["name"], tc["arguments"]
 
-            if (name, arguments) in done:
+            key = (name, call_key(arguments))
+            if key in done:
                 result = fail("REPEATED_CALL", "이미 같은 인자로 호출했습니다")
             elif counts.get(name, 0) >= MAX_CALLS_PER_TOOL:
                 result = fail("TOOL_LIMIT", f"{name}은(는) 최대 {MAX_CALLS_PER_TOOL}번까지 부를 수 있습니다")
             else:
                 result = await run_tool(name, arguments)
-                done.add((name, arguments))
+                done.add(key)
                 counts[name] = counts.get(name, 0) + 1
                 if name not in tools_used:
                     tools_used.append(name)
@@ -229,7 +238,8 @@ def collect_references(steps: list[dict]) -> list[dict]:
     refs, seen = [], set()
     for s in steps:
         data = s.get("data")
-        if not s["ok"] or s["tool"] == "study_path" or data is None:
+        # study_path는 따로 보여 주고, search_posts는 글자 일치 후보 목록이라 (실제로 읽은 글은 get_post 등으로 들어옴) 뺀다
+        if not s["ok"] or s["tool"] in ("study_path", "search_posts") or data is None:
             continue
         min_score = MIN_SCORE
         if s["tool"] == "detect_duplicate":

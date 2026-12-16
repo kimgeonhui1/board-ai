@@ -18,6 +18,7 @@ import asyncio
 import inspect
 import json
 import time
+import traceback
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Callable
@@ -256,6 +257,7 @@ async def run_tool(name: str, args: dict | str, source: str = "agent") -> dict:
             print(f"{name} LLM 오류:", e)   # 원문엔 키·쿼터 정보가 섞일 수 있어 서버 로그에만
             result = fail("LLM_ERROR", "AI 응답을 받지 못했습니다")
         except Exception:
+            traceback.print_exc()   # 원인은 서버 로그에만. 결과에는 내부 정보(경로, DB 주소)가 안 나가게 고정 문구
             result = fail("INTERNAL", "내부 오류")   
 
     # 5) 성공이든 실패든 로그 한 건

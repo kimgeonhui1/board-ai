@@ -127,11 +127,11 @@ document.querySelector("#summary-btn").addEventListener("click", async () => {
 
     try {
         const res = await fetch("/api/posts/" + encodeURIComponent(id) + "/summarize", { method: "POST" });
-        const data = await res.json();
+        const data = await res.json().catch(() => null);   // 5xx가 JSON이 아니면 null
 
-        if (!res.ok) {
+        if (!res.ok || !data) {
             summary.classList.add("is-error");
-            summary.textContent = data.error.message;
+            summary.textContent = data && data.error ? data.error.message : "서버 오류로 요약하지 못했습니다";
             return;
         }
         // AI가 만든 글이라 textContent로만 넣는다 (innerHTML 금지)
