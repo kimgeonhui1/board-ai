@@ -14,6 +14,7 @@
 # 실행: .venv\Scripts\python -m pytest tests/test_tools_core.py -v
 # =====================================================================
 
+import asyncio
 import inspect
 import json
 import time
@@ -361,7 +362,7 @@ async def summarize_thread(args: dict) -> dict:
         {"role": "system", "content": "게시글과 댓글을 한국어 3~5문장으로 요약한다. 글에 없는 내용은 쓰지 않는다."},
         {"role": "user", "content": f"제목: {post['title']}\n\n본문:\n{post['body']}\n\n댓글:\n{comments or '(없음)'}"},
     ]
-    summary = (llm.chat(messages)["content"] or "").strip()
+    summary = ((await asyncio.to_thread(llm.chat, messages))["content"] or "").strip()
     if not summary:
         raise LLMError("AI가 빈 요약을 돌려줬습니다")
     return {"post_id": str(post["_id"]), "title": post["title"], "summary": summary}
@@ -380,7 +381,7 @@ async def suggest_tags(args: dict) -> dict:
             '반드시 {"tags": ["태그1", "태그2", "태그3"]} 형식의 JSON으로만 답한다.')},
         {"role": "user", "content": f"기존 태그: {', '.join(existing) or '(없음)'}\n\n제목: {title}\n\n본문:\n{body}"},
     ]
-    data = _parse_json(llm.chat(messages, json_mode=True)["content"])
+    data = _parse_json((await asyncio.to_thread(llm.chat, messages, json_mode=True))["content"])
     tags = data.get("tags")
     if not isinstance(tags, list) or not all(isinstance(t, str) for t in tags):
         raise LLMError("AI 응답에 tags 목록이 없습니다")

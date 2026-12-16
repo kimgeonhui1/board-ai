@@ -7,6 +7,7 @@
 # 게시글을 검색하기 좋은 조각(chunk)으로 나누고, 질문과 비슷한 조각을 찾아 답변 근거로 쓴다.
 # =====================================================================
 
+import asyncio          # llm 호출(동기)을 스레드로 넘겨 서버가 멈추지 않게
 import numpy as np      # 벡터/행렬 계산 (cosine 유사도)
 import llm               # llm.embed()로 부른다 (테스트가 llm.embed를 가짜로 바꿔 끼울 수 있게 모듈째 import)
 from db import get_db, to_object_id, SECTIONS
@@ -101,7 +102,7 @@ async def index_post(post: dict) -> int:
     chunks = split_chunks(post_to_document(post))
 
     # 3. 조각 리스트를 한 번에 임베딩. 조각과 같은 순서로 벡터가 돌아온다.
-    vectors = llm.embed(chunks)
+    vectors = await asyncio.to_thread(llm.embed, chunks)
 
     # 4. 저장할 문서를 조각마다 하나씩 만든다.
     #    zip(chunks, vectors) : (조각1, 벡터1), (조각2, 벡터2) ... 짝지어 줌
@@ -142,7 +143,7 @@ async def index_all() -> int:
             docs.append({"post_id": str(post["_id"]), "post_title": post["title"], "chunk_index": i, "text": text})
 
     # 모든 조각을 한 번에 임베딩
-    vectors = llm.embed(texts)
+    vectors = await asyncio.to_thread(llm.embed, texts)
 
     # 벡터를 문서에 붙임. texts와 docs가 같은 순서이기에, k번째 벡터는 k번째 문서의 것을 의미함
     # zip(docs, vectors) : (문서0, 벡터0), (문서1, 벡터1) ... 
@@ -269,7 +270,7 @@ async def retrieve(question: str, k: int = TOP_K) -> list[dict]:
     if not docs: return []
 
     # 질문 -> 벡터
-    query = llm.embed([question])[0]
+    query = (await asyncio.to_thread(llm.embed, [question]))[0]
 
     # 벡터 -> 2차원 배열
     matrix = np.array([d["embedding"] for d in docs])
@@ -351,7 +352,7 @@ async def answer(question: str) -> dict:
     ]
 
     # AI 호출 -> {"content": 답변 문장, "tool_calls": [...]} 를 돌려받음
-    reply = llm.chat(messages)
+    reply = await asyncio.to_thread(llm.chat, messages)
 
     # 참고 글의 섹션 이름 찾기 (chunk에는 섹션이 없어서 posts에서 한 번에 조회)
     # $in: _id가 이 목록 안에 있는 글 전부. 형식이 틀린 id(None)는 빼고 묻는다
