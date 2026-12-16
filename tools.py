@@ -244,9 +244,9 @@ async def run_tool(name: str, args: dict | str, source: str = "agent") -> dict:
     if result is None:
         try:
             out = TOOLS[name].fn(args)
-            if inspect.isawaitable(out):          # async tool이면 기다림
+            if inspect.isawaitable(out):          
                 out = await out
-            result = {"ok": True, "data": out}    # if 밖: 일반/async 둘 다 성공
+            result = {"ok": True, "data": out}    
         except ToolInputError as e:
             result = fail("INVALID_INPUT", str(e))
         except NotFoundError as e:
@@ -254,7 +254,7 @@ async def run_tool(name: str, args: dict | str, source: str = "agent") -> dict:
         except LLMError as e:
             result = fail("LLM_ERROR", str(e))
         except Exception:
-            result = fail("INTERNAL", "내부 오류")   # 예외 내용은 숨김
+            result = fail("INTERNAL", "내부 오류")   
 
     # 5) 성공이든 실패든 로그 한 건
     await get_db().tool_logs.insert_one({
@@ -269,3 +269,245 @@ async def run_tool(name: str, args: dict | str, source: str = "agent") -> dict:
     return result
     
     # raise NotImplementedError
+
+
+# =====================================================================
+# Task 10: 게시판 tool 6개
+#   각 tool = 본문 함수(args -> data) + schema. 검증은 위의 검증 함수로, 실패는 raise.
+#   run_tool이 예외를 결과 dict로 바꾸고 tool_logs에 남긴다.
+# =====================================================================
+
+import re
+
+import llm
+import rag
+from db import normalize_tags, serialize_post, to_object_id
+
+# detect_duplicate 판정 기준 (가장 비슷한 글의 점수). Task 13에서 실제 질문으로 조정
+DUP_HIGH = 0.6
+DUP_MEDIUM = 0.45
+
+
+def _schema(name: str, description: str, properties: dict, required: list[str]) -> dict:
+    return {"type": "function", "function": {
+        "name": name,
+        "description": description,
+        "parameters": {"type": "object", "properties": properties, "required": required},
+    }}
+
+
+async def _find_post(args: dict) -> dict:
+    # post_id 검증 + 글 조회. 형식이 틀리면 INVALID_INPUT, 없으면 NOT_FOUND
+    post_id = req_object_id(args, "post_id")
+    post = await get_db().posts.find_one({"_id": to_object_id(post_id)})
+    if post is None:
+        raise NotFoundError(f"post_id {post_id} 글이 없습니다")
+    return post
+
+
+def _parse_json(content: str | None) -> dict:
+    # json_mode 응답을 dict로. 모델이 엉뚱한 걸 주면 LLM 쪽 문제로 본다
+    try:
+        data = json.loads(content or "")
+    except json.JSONDecodeError:
+        raise LLMError("AI 응답이 JSON 형식이 아닙니다") from None
+    if not isinstance(data, dict):
+        raise LLMError("AI 응답이 JSON 객체가 아닙니다")
+    return data
+
+
+# ---------------- search_posts ----------------
+async def search_posts(args: dict) -> list[dict]:
+    keyword = req_str(args, "keyword", 100, required=False)
+    tag = req_str(args, "tag", 50, required=False)
+    date_from = opt_iso_date(args, "date_from")
+    date_to = opt_iso_date(args, "date_to")
+    limit = int_in_range(args, "limit", 10, 1, 50)
+
+    if not (keyword or tag or date_from or date_to):
+        raise ToolInputError("keyword, tag, date_from, date_to 중 하나 이상 넣어야 합니다")
+
+    query = {}
+    if keyword:
+        # 사용자 입력을 정규식 그대로 쓰지 않게 escape
+        pattern = {"$regex": re.escape(keyword), "$options": "i"}
+        query["$or"] = [{"title": pattern}, {"body": pattern}, {"keyword": pattern}]
+    if tag:
+        query["tags"] = {"$regex": f"^{re.escape(tag)}$", "$options": "i"}
+    if date_from or date_to:
+        # created_at은 "2026-12-11T14:30:00" 문자열이라 문자열 비교로 기간을 거른다
+        query["created_at"] = {}
+        if date_from:
+            query["created_at"]["$gte"] = date_from
+        if date_to:
+            # 날짜만 주면 그날 끝까지 포함
+            query["created_at"]["$lte"] = date_to + "T23:59:59" if len(date_to) == 10 else date_to
+
+    docs = await get_db().posts.find(query).sort("created_at", -1).limit(limit).to_list()
+    return [{"id": str(d["_id"]), "title": d["title"], "author": d.get("author", ""),
+             "tags": d.get("tags", []), "created_at": d.get("created_at", "")} for d in docs]
+
+
+# ---------------- get_post ----------------
+async def get_post(args: dict) -> dict:
+    return serialize_post(await _find_post(args))
+
+
+# ---------------- summarize_thread ----------------
+async def summarize_thread(args: dict) -> dict:
+    post = await _find_post(args)
+    comments = "\n".join(f"- {c.get('author') or '익명'}: {c.get('body', '')}" for c in post.get("comments", []))
+    messages = [
+        {"role": "system", "content": "게시글과 댓글을 한국어 3~5문장으로 요약한다. 글에 없는 내용은 쓰지 않는다."},
+        {"role": "user", "content": f"제목: {post['title']}\n\n본문:\n{post['body']}\n\n댓글:\n{comments or '(없음)'}"},
+    ]
+    summary = (llm.chat(messages)["content"] or "").strip()
+    if not summary:
+        raise LLMError("AI가 빈 요약을 돌려줬습니다")
+    return {"post_id": str(post["_id"]), "title": post["title"], "summary": summary}
+
+
+# ---------------- suggest_tags ----------------
+async def suggest_tags(args: dict) -> dict:
+    title = req_str(args, "title", 200)
+    body = req_str(args, "body", 5000)
+
+    # 이미 쓰는 태그를 보여 줘서 같은 뜻의 새 태그가 생기지 않게
+    existing = sorted({t for d in await get_db().posts.find({}, {"tags": 1}).to_list() for t in d.get("tags", [])})
+    messages = [
+        {"role": "system", "content": (
+            "게시글에 맞는 태그를 3~5개 고른다. 기존 태그 중 맞는 것이 있으면 그대로 쓰고, 없을 때만 새로 만든다. "
+            '반드시 {"tags": ["태그1", "태그2", "태그3"]} 형식의 JSON으로만 답한다.')},
+        {"role": "user", "content": f"기존 태그: {', '.join(existing) or '(없음)'}\n\n제목: {title}\n\n본문:\n{body}"},
+    ]
+    data = _parse_json(llm.chat(messages, json_mode=True)["content"])
+    tags = data.get("tags")
+    if not isinstance(tags, list) or not all(isinstance(t, str) for t in tags):
+        raise LLMError("AI 응답에 tags 목록이 없습니다")
+    return {"tags": normalize_tags(tags)[:5]}
+
+
+# ---------------- detect_duplicate ----------------
+async def detect_duplicate(args: dict) -> dict:
+    title = req_str(args, "title", 200)
+    body = req_str(args, "body", 5000)
+
+    results = await rag.retrieve(f"{title}\n{body}", k=3)
+    top = results[0]["score"] if results else 0.0
+    level = "high" if top >= DUP_HIGH else "medium" if top >= DUP_MEDIUM else "low"
+    return {"level": level,
+            "candidates": [{"id": r["post_id"], "title": r["title"], "score": round(r["score"], 3)} for r in results]}
+
+
+# ---------------- rag_search ----------------
+async def rag_search(args: dict) -> list[dict]:
+    question = req_str(args, "question", 500)
+    k = int_in_range(args, "k", 5, 1, 10)
+
+    results = await rag.retrieve(question, k=k)
+    return [{"id": r["post_id"], "title": r["title"], "score": round(r["score"], 3), "text": r["text"][:400]}
+            for r in results]
+
+
+# ---------------- 등록 ----------------
+_POST_ID = {"type": "string", "description": "게시글 id (24자리 16진수). search_posts나 rag_search 결과의 id"}
+_TITLE = {"type": "string", "description": "글 제목 (200자 이하)"}
+_BODY = {"type": "string", "description": "글 본문 (5000자 이하)"}
+
+TOOLS.update({
+    "search_posts": Tool(search_posts, _schema(
+        "search_posts",
+        "게시글을 조건으로 찾는다. 글자 그대로 일치하는 검색이라 정확한 단어를 알 때 쓴다. 최신순.",
+        {"keyword": {"type": "string", "description": "제목·본문·키워드에 들어간 단어"},
+         "tag": {"type": "string", "description": "태그 (정확히 일치)"},
+         "date_from": {"type": "string", "description": "이 날짜 이후 (ISO, 예: 2026-12-01)"},
+         "date_to": {"type": "string", "description": "이 날짜까지 (ISO, 예: 2026-12-31)"},
+         "limit": {"type": "integer", "description": "최대 개수 (1~50, 기본 10)"}},
+        [])),
+    "get_post": Tool(get_post, _schema(
+        "get_post", "게시글 하나의 본문과 댓글까지 전부 가져온다.",
+        {"post_id": _POST_ID}, ["post_id"])),
+    "summarize_thread": Tool(summarize_thread, _schema(
+        "summarize_thread", "게시글과 댓글을 3~5문장으로 요약한다.",
+        {"post_id": _POST_ID}, ["post_id"])),
+    "suggest_tags": Tool(suggest_tags, _schema(
+        "suggest_tags", "새 글의 제목과 본문을 보고 태그 3~5개를 추천한다. 기존 태그를 우선 쓴다.",
+        {"title": _TITLE, "body": _BODY}, ["title", "body"])),
+    "detect_duplicate": Tool(detect_duplicate, _schema(
+        "detect_duplicate", "새 글과 비슷한 기존 글을 찾아 중복 가능성(high/medium/low)과 후보 최대 3개를 돌려준다.",
+        {"title": _TITLE, "body": _BODY}, ["title", "body"])),
+    "rag_search": Tool(rag_search, _schema(
+        "rag_search", "질문과 뜻이 비슷한 게시글 조각을 의미 검색으로 찾는다. 단어가 정확히 안 맞아도 찾는다.",
+        {"question": {"type": "string", "description": "찾을 내용 (500자 이하)"},
+         "k": {"type": "integer", "description": "최대 개수 (1~10, 기본 5)"}},
+        ["question"])),
+})
+
+# agent가 LLM에게 넘길 tool 설명서 목록
+OPENAI_TOOL_SCHEMAS = [t.schema for t in TOOLS.values()]
+
+
+# =====================================================================
+# Task 10b: study_path tool   <- [직접] 본문은 사용자가 작성 (등록·schema는 Claude가 해 둠)
+# ---------------------------------------------------------------------
+# study_path: 공부하고 싶은 키워드들 -> 선행 개념부터 읽을 글 순서
+#
+# 입력: {"keywords": ["페이지 폴트", "TLB"]}   (문자열 1~5개)
+# 출력: [{"id", "title", "keyword", "section"}, ...]  study.build_path가 준 순서 그대로
+#
+# 규칙
+#   - keywords가 list가 아니거나, 비었거나, 5개 넘거나, 문자열이 아닌 게 섞이면 -> ToolInputError
+#     (각 원소는 strip해서 쓰고, strip 후 빈 문자열도 오류)
+#   - posts에서 keyword가 있는 글만 모아 prereqs dict를 만든다: {글의 keyword: 글의 prereqs}
+#     (다뤄주세요 글은 keyword가 없다)
+#   - build_path가 KeyError -> NotFoundError (메시지에 그 키워드를 넣기)
+#   - 사이클(ValueError)은 게시판 데이터 문제라 따로 잡지 않는다 -> run_tool이 INTERNAL로 바꿈
+#
+# 힌트
+#   - 검증 함수는 문자열·숫자용이라 리스트는 직접 검사한다 (isinstance(값, list))
+#   - posts를 한 번만 읽어서, prereqs dict와 {keyword: 글} dict를 같이 만들어 두면
+#     build_path 결과를 글 정보로 바꿀 때 다시 DB를 안 읽어도 된다
+#   - find({"keyword": {"$exists": True, "$ne": ""}})  : keyword가 있는 글만
+#   - KeyError의 키워드 꺼내기: except KeyError as e: -> e.args[0]
+# ---------------------------------------------------------------------
+import study
+
+
+async def study_path(args: dict) -> list[dict]:
+    raw = args.get("keywords")
+    if not isinstance(raw, list) or not 1 <= len(raw) <= 5:
+        raise ToolInputError("keywords는 키워드 1~5개의 리스트여야 합니다")
+
+    keywords = []
+    for k in raw:
+        if not isinstance(k, str) or k.strip() == "":
+            raise ToolInputError("keywords의 각 항목은 비어 있지 않은 문자열이어야 합니다")
+        keywords.append(k.strip())
+
+    posts = await get_db().posts.find({"keyword": {"$exists": True, "$ne": ""}}).to_list()
+
+    prereqs = {}   # {"페이지 폴트": ["가상 메모리"], ...}   build_path에 넘길 것
+    by_kw = {}     # {"페이지 폴트": 글 문서, ...}            4단계에서 id·title을 꺼낼 것
+
+    for p in posts:
+        prereqs[p["keyword"]] = p.get("prereqs", [])
+        by_kw[p["keyword"]] = p
+
+    try:
+        path = study.build_path(keywords, prereqs)
+    except KeyError as e:
+        raise NotFoundError(f"'{e.args[0]}' 키워드 글이 없습니다 " ) from None
+    
+    return [{"id": str(by_kw[k]["_id"]), "title": by_kw[k]["title"],
+         "keyword": by_kw[k]["keyword"], "section": by_kw[k]["section"]} for k in path]
+
+    # raise NotImplementedError
+
+
+TOOLS["study_path"] = Tool(study_path, _schema(
+    "study_path",
+    "공부하고 싶은 개념(키워드)들을 받아, 먼저 알아야 할 선행 개념부터 읽을 글 순서를 돌려준다.",
+    {"keywords": {"type": "array", "items": {"type": "string"},
+                  "description": "공부하고 싶은 키워드 1~5개 (게시판 글의 keyword, 예: 페이지 폴트)"}},
+    ["keywords"]))
+OPENAI_TOOL_SCHEMAS = [t.schema for t in TOOLS.values()]
