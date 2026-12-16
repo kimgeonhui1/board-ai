@@ -94,7 +94,8 @@ def test_answer_includes_sources(client, calls):
     assert result["enough_evidence"] is True
     assert result["answer"] == "페이지 폴트는 ... 입니다 [1]"
     # 기준 점수 미만인 글(p2)은 참고 글에 넣지 않는다
-    assert result["sources"] == [{"id": "p1", "title": "페이지 폴트", "score": pytest.approx(1.0)}]
+    # p1은 posts에 없는 가짜 id라서 섹션은 ""
+    assert result["sources"] == [{"id": "p1", "title": "페이지 폴트", "score": pytest.approx(1.0), "section": ""}]
 
     # LLM에 보낸 메시지: system 지시 + 근거 글이 들어간 user 메시지
     messages = calls["chat"][0]
@@ -118,6 +119,30 @@ def test_answer_numbers_match_sources(client, calls):
     user_text = calls["chat"][0][-1]["content"]
     assert "[1] 페이지 폴트" in user_text
     assert "[2] 페이징" in user_text
+
+
+def test_answer_sources_have_section_name(client, calls):
+    # 실제 글을 쓰면 훅이 (가짜 embed로) 인덱싱한다 -> 참고 글에 섹션 이름이 붙어야 한다
+    res = client.post("/api/posts", json={"title": "페이지 폴트", "body": "없는 페이지 접근",
+                                          "author": "s1", "tags": "OS", "section": "os"})
+    pid = res.json()["id"]
+
+    result = client.portal.call(rag.answer, "페이지 폴트가 뭐야")
+
+    assert result["sources"][0]["id"] == pid
+    assert result["sources"][0]["section"] == "OS"
+
+
+def test_answer_ignores_request_posts(client, calls):
+    # 다뤄주세요 요청 글("위상 정렬도 다뤄주세요!")은 질문과 아무리 비슷해도 근거가 아니다
+    client.post("/api/posts", json={"title": "위상 정렬도 다뤄주세요!", "body": "위상 정렬 글이 없어요",
+                                    "author": "s1", "tags": "", "section": "request"})
+
+    result = client.portal.call(rag.answer, "위상 정렬이 뭐야?")
+
+    assert result["enough_evidence"] is False
+    assert result["sources"] == []
+    assert calls["chat"] == []                                   # LLM 안 부름
 
 
 # ---------------- API ----------------

@@ -7,49 +7,78 @@
 
         <title>AI 도우미</title>
 
-        <link rel = "stylesheet" href = "/css/style.css">
-        <link rel = "stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+        <link rel = "stylesheet" href = "/css/style.css?v=3">
+        <link rel = "stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
 
     </head>
 
-    <body>
+    <body class="page-wide">
 
         <nav>
-            <a href="/">메인 페이지</a>
+            <a href="/"><svg class="logo" width="30" height="14" viewBox="0 0 30 14" aria-hidden="true"><path class="l-line" d="M5 7H25" stroke-width="3.2" stroke-linecap="round"/><circle class="l-a" cx="5" cy="7" r="3.6" stroke-width="2.2"/><circle class="l-b" cx="25" cy="7" r="4.2" stroke-width="2.2"/></svg>정글 키워드</a>
             <a href="/?section=request">다뤄주세요</a>
             <a href="/write.html">글쓰기</a>
-            <a href="/assistant.html">AI 도우미</a>
+            <a href="/assistant.html" aria-current="page">AI 도우미</a>
+            <button type="button" id="theme-toggle" class="icon-btn" aria-label="테마 전환" aria-pressed="false">
+                <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
         </nav>
 
-        <main>
+        <main id = "assistant">
             <h1>AI 도우미</h1>
+            <p id = "lede">게시판 글에서만 찾아 답해요. 근거가 없으면 없다고 말해요.</p>
 
             <form action="/assistant.html">
-                
+
                 <label for="q">질문</label>
-                <input id="q" name="q" required placeholder="문맥 교환이 왜 비싼지 모르겠어">           
+                <input id="q" name="q" required maxlength="500" autocomplete="off" placeholder="문맥 교환이 왜 비싼지 모르겠어">
+                <kbd class="kbd-hint" aria-hidden="true">/</kbd>
                 <button>물어보기</button>
 
             </form>
 
-            <p id = "status"></p>
+            <!-- 질문하고 나면 채워지는 결과 영역. 데스크톱에서는 좌측 답변·참고글 / 우측 sticky 노선도 패널 -->
+            <section id = "result" hidden>
+                <div class="result-grid">
+                    <div class="result-main">
+                        <div class="section-label-row">
+                            <h2>답변</h2>
+                            <span id="evidence-badge" class="evidence-badge" hidden></span>
+                        </div>
+                        <div id = "answer" aria-live = "polite"></div>
 
-            <div id = "answer"></div>
+                        <!-- 기다리는 중 안내, 오류 문장, 다시 시도 버튼 -->
+                        <div id = "status" role = "status"></div>
 
-            <h2>공부 경로</h2>
-            <ol id = "study-path"></ol>
+                        <h2>참고 게시글</h2>
+                        <ol id = "sources"></ol>
 
-            <h2>참고 게시글</h2>
-            <ol id = "sources"></ol>
+                        <h2>사용한 tool</h2>
+                        <p id = "tools"></p>
+                    </div>
 
-            <h2>사용한 tool</h2>
-            <p id = "tools"></p>
+                    <aside id="route-panel" class="route-panel" hidden>
+                        <div class="route-panel-head">
+                            <h2>공부 경로 노선도</h2>
+                            <p class="route-panel-sub">선행 개념 순서</p>
+                        </div>
+                        <ol id = "study-path"></ol>
+                    </aside>
+                </div>
+            </section>
 
+            <!-- 질문이 없을 때, 근거가 없을 때 보여 주는 예시 질문 -->
+            <section id = "suggest" hidden>
+                <h2>이런 질문엔 답할 수 있어요</h2>
+                <ul id = "examples"></ul>
+            </section>
 
         </main>
 
 
-        <script src = "/js/assistant.js">
+        <script src="/js/ui.js?v=3"></script>
+        <script src = "/js/assistant.js?v=6">
 
 
         </script>
@@ -57,3 +86,4 @@
     </body>
 
 </html>
+

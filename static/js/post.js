@@ -21,9 +21,10 @@ function makeLink(href, text) {
     return a;
 }
 
-// 주소에서 id값을 꺼내 id변수에 담음
+// 주소에서 id와 (노선도를 타고 왔다면) goal 값을 꺼냄
 const params = new URLSearchParams(location.search);
 const id = params.get("id");
+const goal = params.get("goal");
 
 
 // 이벤트 등록
@@ -88,7 +89,11 @@ async function renderPost(){
 
     const sectionLink = document.querySelector("#section-link");  
     sectionLink.href = "/?section=" + post.section;                
-    sectionLink.textContent = post.section;                        
+    sectionLink.textContent = window.JungleUI ? window.JungleUI.sectionLabel(post.section) : post.section;
+
+    if (post.keyword && window.JungleUI) {
+        window.JungleUI.markKeywordRead(post.keyword);
+    }
 
     const meta = document.querySelector("#meta");
     meta.textContent = post.author + " · " + post.created_at.slice(0, 10);
@@ -146,41 +151,170 @@ function renderComments(comments){
 }
 
 async function renderPath(post){
-    if (!post.prereqs || post.prereqs.length === 0) return;
-    const res = await fetch("/api/posts");
+    const hasPrereqs = Array.isArray(post.prereqs) && post.prereqs.length > 0;
+    if (!post.keyword && !hasPrereqs) return;
 
-    if(!res.ok)    return;
+    const res = await fetch("/api/posts");
+    if(!res.ok) return;
 
     const posts = await res.json();
-
     const study_path = document.querySelector("#study-path");
+    const path_box = document.querySelector("#path-box");
+    const path_title = document.querySelector("#path-title");
+    const path_sub = document.querySelector("#path-sub");
 
-    for (const name of post.prereqs){
-        let found = posts.find(p => p.keyword === name);
-    
-        const li_1 = document.createElement("li");
+    // 1) 노선도를 타고 들어온 경우 (?goal=목표키워드): 전체 노선 + 이전/다음 역 바 표시
+    let usedGoalRoute = false;
+    if (goal && post.keyword && window.JungleUI) {
+        const route = window.JungleUI.buildStudyPath(posts, goal);
+        const curIdx = route.findIndex(s => s.id === post.id || s.keyword === post.keyword);
 
-        if(found){
-            const a = document.createElement("a");
-            a.href = "/post.html?id=" + found.id;
-            a.textContent = name;
-            li_1.append(a);
-        }else{
-            li_1.textContent = name;
+        if (route.length >= 2 && curIdx !== -1) {
+            usedGoalRoute = true;
+            if (path_title) path_title.textContent = goal + " 공부 경로";
+            if (path_sub) path_sub.textContent = (curIdx + 1) + " / " + route.length + "역 · 선행 개념 순서";
+
+            window.JungleUI.renderRouteList(study_path, route, {
+                goal,
+                currentId: post.id,
+                currentKeyword: post.keyword,
+            });
+            path_box.hidden = false;
+
+            renderRoutePager(route, curIdx, goal);
+
+            // 도착역에 다다랐으면 이어서 더 볼 수 있는 심화 개념도 아래에 제안
+            if (curIdx === route.length - 1) {
+                renderNextConcepts(posts, post.keyword);
+            }
         }
-
-        study_path.append(li_1);
     }
 
-    const li_2 = document.createElement("li");
+    // 2) 일반 진입(직접 들어온 경우): 먼저 읽을 글 + 이어서 읽을 개념(후속 개념) 함께 제공
+    if (!usedGoalRoute) {
+        if (hasPrereqs && window.JungleUI) {
+            const items = [];
+            for (const name of post.prereqs){
+                const found = posts.find(p => p.keyword === name);
+                items.push({
+                    id: found ? found.id : null,
+                    keyword: name,
+                    section: found ? found.section : "",
+                });
+            }
+            items.push({
+                id: post.id,
+                keyword: post.keyword,
+                section: post.section,
+            });
 
-    li_2.textContent = post.keyword;
+            window.JungleUI.renderRouteList(study_path, items, {
+                currentId: post.id,
+                currentKeyword: post.keyword,
+            });
+            path_box.hidden = false;
+        }
 
-    study_path.append(li_2);
+        if (post.keyword) {
+            renderNextConcepts(posts, post.keyword);
+        }
+    }
+}
 
-    const path_box = document.querySelector("#path-box");
-    path_box.hidden = false;
 
+// 노선도 진행 중 본문 아래 이전 역 / 다음 역 이동 바
+function renderRoutePager(route, curIdx, goalName) {
+    const pager = document.querySelector("#route-pager");
+    if (!pager) return;
+    pager.replaceChildren();
+
+    const prev = curIdx > 0 ? route[curIdx - 1] : null;
+    const next = curIdx < route.length - 1 ? route[curIdx + 1] : null;
+
+    if (prev && prev.id) {
+        const a = document.createElement("a");
+        a.className = "pager-card pager-prev";
+        a.href = "/post.html?id=" + encodeURIComponent(prev.id) + "&goal=" + encodeURIComponent(goalName);
+
+        const dir = document.createElement("span");
+        dir.className = "pager-dir";
+        dir.textContent = "이전 역";
+
+        const name = document.createElement("strong");
+        name.textContent = prev.keyword;
+
+        a.append(dir, name);
+        pager.append(a);
+    } else {
+        const spacer = document.createElement("div");
+        spacer.className = "pager-spacer";
+        pager.append(spacer);
+    }
+
+    if (next && next.id) {
+        const a = document.createElement("a");
+        a.className = "pager-card pager-next";
+        a.href = "/post.html?id=" + encodeURIComponent(next.id) + "&goal=" + encodeURIComponent(goalName);
+
+        const dir = document.createElement("span");
+        dir.className = "pager-dir";
+        dir.textContent = curIdx + 1 === route.length - 1 ? "도착역으로 이동" : "다음 역";
+
+        const name = document.createElement("strong");
+        name.textContent = next.keyword;
+
+        a.append(dir, name);
+        pager.append(a);
+    } else {
+        const done = document.createElement("div");
+        done.className = "pager-card pager-done";
+
+        const dir = document.createElement("span");
+        dir.className = "pager-dir";
+        dir.textContent = "도착역 완료";
+
+        const name = document.createElement("strong");
+        name.textContent = goalName + " 경로 끝";
+
+        done.append(dir, name);
+        pager.append(done);
+    }
+
+    pager.hidden = false;
+}
+
+
+// 이 키워드를 선행 개념(prereqs)으로 삼는 다음 개념 목록
+function renderNextConcepts(posts, keyword) {
+    const box = document.querySelector("#next-box");
+    const list = document.querySelector("#next-list");
+    if (!box || !list || !keyword) return;
+
+    const nextPosts = posts.filter(
+        (p) => Array.isArray(p.prereqs) && p.prereqs.includes(keyword)
+    );
+    if (nextPosts.length === 0) return;
+
+    list.replaceChildren();
+    for (const p of nextPosts) {
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.href = "/post.html?id=" + encodeURIComponent(p.id);
+
+        const title = document.createElement("span");
+        title.className = "next-name";
+        title.textContent = p.keyword || p.title;
+
+        const sec = document.createElement("small");
+        sec.className = "badge-section";
+        sec.textContent = window.JungleUI ? window.JungleUI.sectionLabel(p.section) : (p.section || "");
+
+        a.append(title, sec);
+        li.append(a);
+        list.append(li);
+    }
+
+    box.hidden = false;
 }
 
 renderPost();

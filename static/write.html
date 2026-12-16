@@ -7,18 +7,22 @@
 
         <title>글 쓰기</title>
 
-        <link rel = "stylesheet" href = "/css/style.css">
-        <link rel = "stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+        <link rel = "stylesheet" href = "/css/style.css?v=3">
+        <link rel = "stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
 
     </head>
 
     <body>
 
         <nav>
-            <a href="/">사이트명</a>
+            <a href="/"><svg class="logo" width="30" height="14" viewBox="0 0 30 14" aria-hidden="true"><path class="l-line" d="M5 7H25" stroke-width="3.2" stroke-linecap="round"/><circle class="l-a" cx="5" cy="7" r="3.6" stroke-width="2.2"/><circle class="l-b" cx="25" cy="7" r="4.2" stroke-width="2.2"/></svg>정글 키워드</a>
             <a href="/?section=request">다뤄주세요</a>
-            <a href="/write.html">글쓰기</a>
+            <a href="/write.html" aria-current="page">글쓰기</a>
             <a href="/assistant.html">AI 도우미</a>
+            <button type="button" id="theme-toggle" class="icon-btn" aria-label="테마 전환" aria-pressed="false">
+                <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
         </nav>
 
         <main>
@@ -50,7 +54,8 @@
             </form>
         </main>
 
-        <script src = "/js/write.js">
+        <script src="/js/ui.js?v=3"></script>
+        <script src = "/js/write.js?v=3">
 
 
         </script>

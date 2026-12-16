@@ -169,7 +169,7 @@ async def get_sections():
     return section_info
 
 # ---------------------------------------------------------------------
-# TODO Task 8: RAG 질문 API  POST /api/rag/ask
+# Task 8: RAG 질문 API  POST /api/rag/ask
 #
 # 요청: {"question": "페이지 폴트가 뭐야"}
 # 응답: rag.answer(question)이 돌려준 dict 그대로 (200)

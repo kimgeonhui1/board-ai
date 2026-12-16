@@ -46,6 +46,9 @@ async function renderHome() {
     // posts 예: [{id: "...", title: "...", section: "os", keyword: "TLB", ...}, ...]
     const posts = await (await fetch("/api/posts")).json();
 
+    // 실제 DB 글로 홈 미리보기 가로 노선도 그리기 (발표 3초 임팩트)
+    renderRoutePreview(posts);
+
     // querySelector("#section-index") : html에서 id가 section-index인 태그를 찾는다.
     //   "#이름" = id로 찾기, ".이름" = class로 찾기, "div" = 태그 이름으로 찾기 (CSS 선택자와 같음)
     const index = document.querySelector("#section-index");
@@ -85,6 +88,80 @@ async function renderHome() {
         index.append(row);
         row.append(count);
     }
+}
+
+
+// 홈 질문창 아래 1줄 가로 노선도 프리뷰: 실제 DB 키워드의 선행 경로를 보여 준다
+function renderRoutePreview(posts) {
+    const box = document.querySelector("#route-preview");
+    if (!box || !window.JungleUI) return;
+
+    // 대표 키워드 후보 중 선행 개념이 2개 이상 이어지는 첫 경로를 고른다
+    const preferred = ["페이지 폴트", "페이징", "Context Switching", "가상 메모리", "TLB"];
+    let path = [];
+    for (const kw of preferred) {
+        const candidate = window.JungleUI.buildStudyPath(posts, kw);
+        if (candidate.length >= 2) {
+            path = candidate.slice(-4);
+            break;
+        }
+    }
+    if (path.length < 2) return;
+
+    box.replaceChildren();
+
+    const target = path[path.length - 1];
+
+    const head = document.createElement("div");
+    head.className = "preview-head";
+
+    const label = document.createElement("span");
+    const strong = document.createElement("strong");
+    strong.textContent = "공부 경로 노선도";
+    label.append(strong, " · 선행 개념부터 도착역까지");
+
+    const askLink = makeLink(
+        "/assistant.html?q=" + encodeURIComponent(target.keyword + "에 대해 알려줘"),
+        "AI로 물어보기"
+    );
+    askLink.className = "preview-ask";
+
+    head.append(label, askLink);
+
+    const ol = document.createElement("ol");
+    ol.className = "mini-route";
+
+    for (const stop of path) {
+        const li = document.createElement("li");
+        const stopEl = stop.id ? document.createElement("a") : document.createElement("span");
+        stopEl.className = "mini-stop";
+        if (stop.id) {
+            stopEl.href = "/post.html?id=" + encodeURIComponent(stop.id) + "&goal=" + encodeURIComponent(target.keyword);
+        }
+
+        const dot = document.createElement("span");
+        dot.className = "mini-dot";
+        dot.setAttribute("aria-hidden", "true");
+
+        const name = document.createElement("span");
+        name.textContent = stop.keyword;
+
+        stopEl.append(dot, name);
+
+        const sec = window.JungleUI.sectionLabel(stop.section);
+        if (sec) {
+            const secSpan = document.createElement("span");
+            secSpan.className = "mini-sec";
+            secSpan.textContent = sec;
+            stopEl.append(secSpan);
+        }
+
+        li.append(stopEl);
+        ol.append(li);
+    }
+
+    box.append(head, ol);
+    box.hidden = false;
 }
 
 
@@ -133,6 +210,9 @@ async function renderSection(sectionId){
     // 제목(h1)과 버튼을 div.section-head 하나로 묶어서 CSS가 양쪽 끝으로 벌린다.
     // 글쓰기 화면이 ?section=request 를 읽어서 섹션을 미리 골라 둔다.
     if (sectionId === "request") {
+        const navReq = document.querySelector('nav a[href="/?section=request"]');
+        if (navReq) navReq.setAttribute("aria-current", "page");
+
         const title = document.querySelector("#section-title");
         const head = document.createElement("div");
         head.classList.add("section-head");

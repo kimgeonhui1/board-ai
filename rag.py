@@ -9,7 +9,7 @@
 
 import numpy as np      # 벡터/행렬 계산 (cosine 유사도)
 import llm               # llm.embed()로 부른다 (테스트가 llm.embed를 가짜로 바꿔 끼울 수 있게 모듈째 import)
-from db import get_db
+from db import get_db, to_object_id, SECTIONS
 
 CHUNK_SIZE = 500       # chunk 하나의 최대 글자 수
 CHUNK_OVERLAP = 100    # 이웃 chunk끼리 겹치는 글자 수
@@ -45,7 +45,6 @@ def post_to_document(post: dict) -> str:
             document_list.append(f"- {c['author']}: {c['body']}") 
     
     return "\n".join(document_list)
-    # raise NotImplementedError
 
 
 # ---------------------------------------------------------------------
@@ -77,7 +76,6 @@ def split_chunks(text: str, size: int = CHUNK_SIZE, overlap: int = CHUNK_OVERLAP
         start += size - overlap
     
     return chunks
-    # raise NotImplementedError
 
 
 # ---------------------------------------------------------------------
@@ -118,7 +116,6 @@ async def index_post(post: dict) -> int:
         await get_db().chunks.insert_many(doc_list)
     
     return len(doc_list)
-    # raise NotImplementedError
 
 
 # ---------------------------------------------------------------------
@@ -161,7 +158,6 @@ async def index_all() -> int:
 
     return len(docs)
 
-    # raise NotImplementedError
 
 
 # ---------------------------------------------------------------------
@@ -196,7 +192,6 @@ def cosine_top_k(query: list[float], matrix: np.ndarray, k: int) -> list[tuple[i
 
     return [(int(i), float(scores[i])) for i in order]
 
-    # raise NotImplementedError
 
 
 # ---------------------------------------------------------------------
@@ -218,7 +213,6 @@ def has_enough_evidence(results: list[dict], threshold: float = MIN_SCORE) -> bo
     
     return False
 
-    # raise NotImplementedError
 
 
 # =====================================================================
@@ -232,13 +226,15 @@ NO_EVIDENCE_ANSWER = "관련 게시글이 부족해서 게시판 근거로 답�
 # LLM에게 주는 규칙 (system 메시지). 직접 써 보기. 들어가야 할 내용:
 #   - 너는 이 게시판의 AI 도우미다
 #   - 주어진 게시판 글에만 근거해서 한국어로 답해라
-#   - 근거로 쓴 문장 끝에 [글 id]를 붙여라
+#   - 근거로 쓴 문장 끝에 [글 번호]를 붙여라
+#   - 마크다운 기호 없이 평문으로 (화면이 글자를 그대로 보여 줌)
 #   - 글로 답할 수 없는 부분은 지어내지 말고 없다고 말해라
 SYSTEM_PROMPT = (
     "너는 '정글 공부 키워드 게시판'의 AI 도우미다.\n"
     "반드시 아래에 주어진 게시판 글에만 근거해서 한국어로 답해라.\n"
     "근거로 쓴 문장 끝에는 그 글의 번호를 [1], [2] 형식으로 붙여라.\n"
-    "주어진 글로 답할 수 없는 부분은 지어내지 말고 '게시판에 없는 내용'이라고 말해라."
+    "주어진 글로 답할 수 없는 부분은 지어내지 말고 '게시판에 없는 내용'이라고 말해라.\n"
+    "마크다운 기호(**, #, -, 표)는 쓰지 말고 평문 문단으로 답해라."
 )
 
 
@@ -263,7 +259,13 @@ SYSTEM_PROMPT = (
 async def retrieve(question: str, k: int = TOP_K) -> list[dict]:
     # 조각 전부 가져오기
     docs = await get_db().chunks.find({}).to_list()
-    
+
+    # 다뤄주세요(request) 글은 "이 개념 글을 써 달라"는 요청이라 답의 근거가 될 수 없다.
+    # chunk에는 섹션이 없어서, request 글 id를 posts에서 모아 그 글의 조각을 뺀다.
+    requests = await get_db().posts.find({"section": "request"}, {"_id": 1}).to_list()
+    request_ids = {str(p["_id"]) for p in requests}
+    docs = [d for d in docs if d["post_id"] not in request_ids]
+
     if not docs: return []
 
     # 질문 -> 벡터
@@ -289,7 +291,6 @@ async def retrieve(question: str, k: int = TOP_K) -> list[dict]:
         
 
     return results
-    # raise NotImplementedError
 
 
 # ---------------------------------------------------------------------
@@ -307,6 +308,7 @@ async def retrieve(question: str, k: int = TOP_K) -> list[dict]:
 #           조각 내용...
 #       번호는 1부터, sources 순서와 같게 (DB id는 사람이 못 읽어서 AI에게 안 보여줌)
 #   - sources의 id는 post_id 값 (이름만 id로), text는 빼고
+#   - sources의 section은 그 글의 섹션 이름 (예: "OS"). 글을 못 찾으면 ""
 #
 # 힌트
 #   - retrieve는 async -> await
@@ -351,12 +353,18 @@ async def answer(question: str) -> dict:
     # AI 호출 -> {"content": 답변 문장, "tool_calls": [...]} 를 돌려받음
     reply = llm.chat(messages)
 
+    # 참고 글의 섹션 이름 찾기 (chunk에는 섹션이 없어서 posts에서 한 번에 조회)
+    # $in: _id가 이 목록 안에 있는 글 전부. 형식이 틀린 id(None)는 빼고 묻는다
+    ids = [to_object_id(r["post_id"]) for r in post_list]
+    posts = await get_db().posts.find({"_id": {"$in": [i for i in ids if i]}}, {"section": 1}).to_list()
+    section_of = {str(p["_id"]): SECTIONS.get(p.get("section"), "") for p in posts}
+
     # 화면에 보여줄 참고 게시글 목록 (본문 text는 길어서 빼고, post_id는 id로 이름만 바꿈)
     sources = []
 
     for r in post_list:
-        sources.append({"id": r['post_id'], "title": r['title'], "score": r['score']})
+        sources.append({"id": r['post_id'], "title": r['title'], "score": r['score'],
+                        "section": section_of.get(r['post_id'], "")})
 
     # content가 None으로 올 수 있어서 or ""로 빈 문자열 처리
     return {"answer": reply["content"] or "", "sources": sources, "enough_evidence": True}
-    # raise NotImplementedError
