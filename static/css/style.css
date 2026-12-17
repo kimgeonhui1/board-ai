@@ -1014,13 +1014,13 @@ a.pager-card:active {
   line-height: 1.7;
   color: var(--text);
   background: var(--surface);
-  border-left: 3px solid var(--accent);
-  border-radius: 0 8px 8px 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line));
+  border-radius: var(--radius-lg);
 }
 
 #summary.is-error {
   color: var(--danger);
-  border-left-color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
 }
 
 main:has(#message:not(:empty)) #summary-btn {
@@ -1353,6 +1353,10 @@ main > h1:first-child {
 /* 참고 게시글: 번호 박스 | 제목 | 섹션 배지 */
 #sources {
   border-top: 1px solid var(--line);
+}
+
+#sources:empty {
+  border-top: 0;
 }
 
 #sources li {
@@ -1748,8 +1752,8 @@ main > h1:first-child {
   margin-top: var(--space-6);
   padding: var(--space-5);
   background: var(--surface);
-  border-left: 3px solid var(--accent);
-  border-radius: 0 var(--radius) var(--radius) 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line));
+  border-radius: var(--radius-lg);
 }
 
 #check-result h2 {
@@ -1793,6 +1797,29 @@ main > h1:first-child {
 .check-row > span:nth-child(2) {
   flex: 1;
   min-width: 12em;
+}
+
+#check-refs a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #check-refs a:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* 좁은 화면: 라벨은 윗줄, 값과 적용 버튼은 한 줄 */
+@media (max-width: 480px) {
+  .check-label {
+    flex-basis: 100%;
+  }
+
+  .check-row > span:nth-child(2) {
+    min-width: 0;
+  }
 }
 
 #check-answer {

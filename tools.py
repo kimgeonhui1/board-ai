@@ -500,7 +500,7 @@ async def study_path(args: dict) -> list[dict]:
     try:
         path = study.build_path(keywords, prereqs)
     except KeyError as e:
-        raise NotFoundError(f"'{e.args[0]}' 키워드 글이 없습니다 " ) from None
+        raise NotFoundError(f"'{e.args[0]}' 키워드 글이 없습니다") from None
     
     return [{"id": str(by_kw[k]["_id"]), "title": by_kw[k]["title"],
          "keyword": by_kw[k]["keyword"], "section": by_kw[k]["section"]} for k in path]
